@@ -1,0 +1,6 @@
+import { route } from "@/lib/http";
+import { pageBytes } from "@/lib/service";
+/** Private to the signed-in owner. Never stored by shared or service-worker caches. */
+export const GET = route<{ id: string }>(async ({ user, params }) => new Response(await pageBytes(user.id, params.id) as BodyInit, {
+  headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, no-store", "Cross-Origin-Resource-Policy": "same-origin" },
+}));

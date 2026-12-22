@@ -1,0 +1,102 @@
+# CheckerSathi
+
+A mobile-first exam-checking app for Indian teachers, in English and Hindi. This version covers the whole **manual** loop: class, marking scheme, scan, mark, approve, register, export. It makes no AI calls.
+
+## Run it
+
+Needs Node 20.9 or newer. No keys, no database to install.
+
+```bash
+npm install
+npm run seed     # optional: a made-up class of 30, part marked
+npm run dev      # http://localhost:3000
+```
+
+Sign in as `demo@checkersathi.test` (or any address). The 6-digit code is printed in the terminal that runs the server. `/demo` needs no account.
+
+Stop the server before running `npm run seed`: the embedded database allows one process at a time. Data lives in `.data/`; delete that folder to start over.
+
+**Trying it on a phone:** browsers allow the live camera only on `https` or `localhost`. Over `http://192.168.x.x` the app falls back to "Choose photos". To test the real camera, put it on an https preview.
+
+## Production
+
+| Variable | Needed | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes | Postgres 16. The login role must be able to create a schema and a role |
+| `AUTH_SECRET` | yes | Long random string |
+| `SMTP_URL`, `MAIL_FROM` | yes | Sign-in codes. Without them a production server refuses to send codes |
+| `LOCAL_SIGNIN` | never in public | Prints codes in the terminal |
+
+`npm run db:migrate`, `npm run build`, `npm start`. A real database is never migrated automatically. `npm run db:rollback -- --yes` drops the `checker` schema **and all its data**.
+
+## How data moves
+
+```
+phone camera / photo / PDF
+   | re-encoded on the device to JPEG, longest side 2400 px, SHA-256
+   v
+PUT page  ->  server checks owner, type, size, hash  ->  checker.page_blobs (never updated)
+   | manifest: order and rotation
+   v
+teacher marks each step  ->  decisions + audit row  ->  approve (freezes the total)
+   v
+register  ->  CSV / XLSX (approved only) / browser print
+```
+
+Nothing leaves the server that runs the app. There is no analytics and no third-party script.
+
+- Everything is in one Postgres schema, `checker`. Requests run as the role `checker_app` with row-level security on the signed-in user, on top of owner checks in `lib/service.ts`.
+- Marks are integers in the exam's smallest unit, so quarter marks never drift. Rules are in `lib/scheme.ts` and `lib/scoring.ts`, which the demo and the server share.
+- A published scheme is frozen. Publishing a change sends only affected questions back to be confirmed.
+- One live approval per paper, enforced by a unique index. Reopening keeps the history.
+- Each write carries a revision, so a stale tab is refused instead of overwriting.
+
+## AI providers
+
+| Provider | Status |
+|---|---|
+| Manual | Works |
+| School connection, own API key, MCP | Not built. The settings page says "Not available yet" |
+
+## Checks
+
+```bash
+npm run typecheck && npm run lint && npm test
+npm run build && npm run e2e     # needs Chrome; CHROME=/path/to/chrome if not in /usr/bin
+```
+
+On a Mac: `CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run e2e`
+
+Results on 22 December 2026, Linux, Node, Chrome:
+
+| Check | Outcome |
+|---|---|
+| Type check, lint, production build | Clean |
+| Unit and service tests | 33 of 33, on the embedded database and on Postgres 16 |
+| Migrate, roll back, migrate again | Works on Postgres 16 |
+| Browser walkthrough | 16 of 16 steps: signup, roster, scheme, camera (a fake video feed), dropped upload, marking, approval, exports, reopen, stale tab, denied camera, second account locked out |
+| Sideways scrolling | None at 320, 360, 390, 430, 768, 1024, 1366, 1440 and 844x390, both languages |
+| axe, WCAG 2.2 A and AA rules | No violations on the pages scanned at 390 px, in English. Automated rules only; no screen-reader test |
+| Lab load on `/`, `/demo`, `/sign-in` (4x CPU slowdown, 1.6 Mbps, local server) | Largest paint under 0.8 s, layout shift 0.001 or less. Not field data. INP not measured |
+
+Tests never use `DATABASE_URL`. To test on Postgres, migrate a throwaway database and set `TEST_DATABASE_URL`.
+
+## Where this departs from the master prompt
+
+- **Schemes are frozen JSON per version**, not separate question and criterion tables. Every paper needs the exact scheme it was marked with.
+- **Page photos are stored in Postgres.** Simple and private for a pilot. Budget roughly 50 MB for 30 papers of 4 pages. Move to object storage before several schools use it.
+- **The stored "original" is the re-encoded JPEG**, not the camera file. It strips location data and saves mobile data.
+- **Uploads go page by page**, then one call saves the order. A dropped page is resent alone.
+- **PDF export is the browser's print dialog.**
+- **Accounts are separate from TeacherSathi.** The sibling products use different systems (TeacherSathi: Next 14 and Supabase; GateSathi: Next 16, MongoDB and NextAuth), so there is no shared login to join yet.
+
+## Not built
+
+AI suggestions, keys and spend limits, prompt templates; school roles, moderation, invitations; MCP; Google sign-in; reading a question paper from a photo; page-edge detection, cropping and straightening; computer-to-phone handoff; encrypted offline drafts (unsent photos are lost if the tab closes, and the app warns first); annotated PDFs and pupil feedback slips; TeacherSathi sync.
+
+## Before real pupils' papers
+
+- Test on real Android and iPhone cameras. Only a fake feed has been used.
+- The blur and darkness warnings use untuned guesses for limits.
+- A lawyer has not read the privacy and terms pages. Pupils are minors, so India's data protection law applies: get the school's written agreement first.
+- Set up backups, a deletion schedule and a support address.
