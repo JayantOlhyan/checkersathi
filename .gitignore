@@ -7,3 +7,4 @@ next-env.d.ts
 *.tsbuildinfo
 e2e/out
 .DS_Store
+.netlify

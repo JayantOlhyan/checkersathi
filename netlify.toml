@@ -10,3 +10,7 @@
   ignore = "exit 0"
 [context.branch-deploy]
   ignore = "exit 0"
+
+# Without this Netlify publishes the raw build folder as plain files: every page is a 404 and the server code is public.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
