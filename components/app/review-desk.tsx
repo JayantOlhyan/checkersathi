@@ -42,7 +42,7 @@ export function ReviewDesk({ a, start, across }: { a: AttemptView; start: string
         if (jobs.current.get(key) === job) jobs.current.delete(key);
       } catch (x) {
         running.current = false; setSave("failed");
-        setErr({ text: explain(x, t), stale: x instanceof ApiError && ["stale", "locked"].includes(x.code) });
+        setErr({ text: explain(x, t), stale: x instanceof ApiError && ["stale", "locked", "wrong_workspace", "no_workspace"].includes(x.code) });
         return false;
       }
     }

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { AppError } from "./errors";
 
 export type Row = Record<string, unknown>;
 export interface Q {
@@ -88,7 +89,7 @@ export async function connect(): Promise<Driver> {
   if (process.env.CHECKER_DB === "memory") return liteDriver(undefined);
   // A host's own disk is wiped on every deploy, so falling back to it would lose teachers' work.
   if (process.env.NODE_ENV === "production" && process.env.LOCAL_SIGNIN !== "1") throw new Error("DATABASE_URL is required in production");
-  return liteDriver(path.join(process.cwd(), ".data/pg"));
+  return liteDriver(process.env.CHECKER_DB || path.join(process.cwd(), ".data/pg"));
 }
 
 const g = globalThis as { __checkerDb?: Promise<Driver> };
@@ -100,15 +101,21 @@ export function db() {
   }).catch((e) => { g.__checkerDb = undefined; throw e; }));
 }
 
-/** Runs as the table owner. Only for identity: users, codes, sessions, workspace creation. */
+/** Rules the database itself enforces, such as keeping one principal, arrive as this code. */
+const ruled = (e: unknown): never => { if ((e as { code?: string }).code === "CS409") throw new AppError(409, (e as Error).message); throw e; };
+
+/** Runs as the table owner. Only for identity: users, codes, sessions, memberships being created, account deletion. */
 export async function asSystem<T>(fn: (q: Q) => Promise<T>) {
-  return (await db()).tx(fn);
+  return (await db()).tx(fn).catch(ruled);
 }
-/** Runs under row level security as one signed-in user. Everything else goes through here. */
-export async function asUser<T>(userId: string, fn: (q: Q) => Promise<T>) {
+/**
+ * Runs under row level security as one signed-in person in one workspace. Everything else goes through here.
+ * Without a workspace, only the person's own account records are readable.
+ */
+export async function asUser<T>(p: { id: string; ws: string | null }, fn: (q: Q) => Promise<T>) {
   return (await db()).tx(async (q) => {
-    await q("select set_config('app.user_id', $1, true)", [userId]);
+    await q("select set_config('app.user_id', $1, true), set_config('app.workspace_id', $2, true)", [p.id, p.ws ?? ""]);
     await q("set local role checker_app");
     return fn(q);
-  });
+  }).catch(ruled);
 }

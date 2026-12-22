@@ -16,6 +16,18 @@ export async function requireUser(next = "/app") {
   if (!u.onboarded_at) redirect("/onboarding");
   return u;
 }
+/** A page inside a workspace. When none is open, or access to it ended, the person picks one instead of silently landing in another. */
+export async function requireSpace(next = "/app") {
+  const u = await requireUser(next);
+  if (!u.space) redirect("/workspaces");
+  return { ...u, space: u.space, p: { id: u.id, ws: u.space.id } };
+}
+/** School pages do not exist in a private workspace. */
+export async function requireSchool() {
+  const u = await requireSpace();
+  if (u.space.kind !== "school") next404();
+  return u;
+}
 /** Anyone who is not an admin gets a 404, so the area does not announce itself. */
 export async function requireAdmin(next = "/admin") {
   const u = await getUser();
@@ -29,4 +41,8 @@ export async function or404<T>(p: Promise<T>): Promise<T> {
     if ((e instanceof AppError && e.status === 404) || e instanceof ZodError) next404();
     throw e;
   }
+}
+/** For pages only the school's leaders have. Anyone else in the school goes back to the page they can use. */
+export async function orSchool<T>(p: Promise<T>): Promise<T> {
+  try { return await p; } catch (e) { if (e instanceof AppError && e.code === "not_allowed") redirect("/app/school"); throw e; }
 }

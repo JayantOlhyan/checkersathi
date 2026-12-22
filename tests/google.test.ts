@@ -31,7 +31,7 @@ describe("which account it opens", () => {
     expect(b.u.id).toBe(a.u.id); expect(b.u.email).toBe(c.email);
   });
   it("joins an account first opened by email code", async () => {
-    const c = base(); const id = await teacher(c.email);
+    const c = base(); const { id } = await teacher(c.email);
     expect((await signIn(c)).u.id).toBe(id);
   });
   it("accepts a school Workspace address, refuses one Google does not run", async () => {

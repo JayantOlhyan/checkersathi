@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { z, ZodError } from "zod";
 import { userFor, type User } from "./auth-core";
+import type { Principal } from "./access";
 import { AppError } from "./errors";
 
 export const SESSION = "cs_session";
@@ -67,4 +68,16 @@ export function route<P extends Record<string, string> = Record<string, never>>(
       return reply(await fn({ req, user, params: await arg.params }));
     } catch (e) { return fail(e); }
   };
+}
+/**
+ * For anything inside a workspace. The browser says which workspace the page was opened in, and that is only ever compared
+ * with the session's own: a tab left open after switching schools gets 409 and writes nothing.
+ */
+export function spaceRoute<P extends Record<string, string> = Record<string, never>>(fn: (c: Ctx<P> & { p: Principal }) => Promise<unknown>) {
+  return route<P>((c) => {
+    const open = c.user.space?.id;
+    if (!open) throw new AppError(403, "no_workspace");
+    if (c.req.method !== "GET" && c.req.headers.get("x-workspace") !== open) throw new AppError(409, "wrong_workspace");
+    return fn({ ...c, p: { id: c.user.id, ws: open } });
+  });
 }

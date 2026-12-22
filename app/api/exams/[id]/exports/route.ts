@@ -1,9 +1,9 @@
-import { route } from "@/lib/http";
+import { spaceRoute } from "@/lib/http";
 import { fileName, table, toCsv, toXlsx } from "@/lib/export";
 import { getRegister } from "@/lib/service";
-export const GET = route<{ id: string }>(async ({ req, user, params }) => {
+export const GET = spaceRoute<{ id: string }>(async ({ req, p, params }) => {
   const xlsx = new URL(req.url).searchParams.get("format") === "xlsx";
-  const r = await getRegister(user.id, params.id);
+  const r = await getRegister(p, params.id);
   const rows = table(r);
   return new Response(xlsx ? (toXlsx(rows) as BodyInit) : toCsv(rows), {
     headers: {

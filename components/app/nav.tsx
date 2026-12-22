@@ -1,11 +1,11 @@
 "use client";
-import { Camera, ClipboardCheck, Files, Home, MoreHorizontal, Users } from "lucide-react";
+import { Camera, ClipboardCheck, Files, Home, Landmark, MoreHorizontal, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/ui";
 import { useT } from "@/lib/i18n";
 
-export function AppNav() {
+export function AppNav({ school }: { school: boolean }) {
   const t = useT();
   const path = usePathname();
   const items = [
@@ -24,6 +24,7 @@ export function AppNav() {
       <ul className="grid grid-cols-5 gap-1 lg:grid-cols-1">
         {items.map(({ href, label, Icon, on }) => <li key={href}><Link href={href} aria-current={on ? "page" : undefined} className={link(on)}><Icon size={22} aria-hidden />{label}</Link></li>)}
         <li className="hidden lg:block"><Link href="/app/classes" aria-current={path.startsWith("/app/classes") ? "page" : undefined} className={link(path.startsWith("/app/classes"))}><Users size={22} aria-hidden />{t("Classes", "कक्षाएँ")}</Link></li>
+        {school && <li className="hidden lg:block"><Link href="/app/school" aria-current={path.startsWith("/app/school") ? "page" : undefined} className={link(path.startsWith("/app/school"))}><Landmark size={22} aria-hidden />{t("School", "स्कूल")}</Link></li>}
         <li><Link href="/app/more" aria-current={more ? "page" : undefined} className={link(more)}><MoreHorizontal size={22} aria-hidden />{t("More", "और")}</Link></li>
       </ul>
     </nav>

@@ -32,7 +32,7 @@ export function NewClass() {
 }
 
 type Draft = { rows: string[][]; roll: number; name: number; header: boolean };
-export function Roster({ classId, students }: { classId: string; students: Student[] }) {
+export function Roster({ classId, students, edit }: { classId: string; students: Student[]; edit: boolean }) {
   const t = useT();
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
@@ -59,7 +59,7 @@ export function Roster({ classId, students }: { classId: string; students: Stude
     <div className="grid gap-6">
       {err && <Notice tone="error">{err}</Notice>}
       {done && !err && <Notice tone="ok">{done}</Notice>}
-      {!draft && <div className="grid gap-4 sm:grid-cols-2">
+      {!draft && edit && <div className="grid gap-4 sm:grid-cols-2">
         <form className="panel grid content-start gap-3 p-5" onSubmit={(e) => { e.preventDefault(); const n = Number(upto); if (!Number.isInteger(n) || n < 1 || n > 200) return setErr(t("Enter a number from 1 to 200.", "1 से 200 के बीच संख्या लिखें।")); const add = Array.from({ length: n }, (_, i) => ({ roll: String(i + 1), name: "" })).filter((r) => !known.has(normRoll(r.roll))); if (add.length) commit(add); else setDone(t("Those rolls are already in the class.", "ये रोल पहले से कक्षा में हैं।")); }}>
           <h2 className="text-xl">{t("Roll numbers only", "केवल रोल नंबर")}</h2>
           <Field label={t("Rolls 1 to", "रोल 1 से")} hint={t("Fastest, and no names are stored.", "सबसे तेज़, और कोई नाम नहीं रखा जाता।")}>{(p) => <input {...p} className="field w-32" inputMode="numeric" value={upto} onChange={(e) => setUpto(e.target.value)} />}</Field>
@@ -93,7 +93,7 @@ export function Roster({ classId, students }: { classId: string; students: Stude
       </section>}
       {students.length > 0 && <section aria-labelledby="rl"><h2 id="rl" className="mb-2 text-xl">{t(`${students.length} pupils`, `${students.length} विद्यार्थी`)}</h2>
         <ul className="divide-y divide-line border-y border-line">{students.map((s) => <li key={s.id} className="flex min-h-12 items-center gap-4"><span className="w-14 font-semibold tabular-nums">{s.roll}</span><span className="min-w-0 flex-1 truncate">{s.name || <span className="text-soft">{t("No name stored", "नाम नहीं रखा")}</span>}</span>
-          <button type="button" className="grid size-12 place-items-center rounded-ctl hover:bg-sage" aria-label={t(`Remove roll ${s.roll}`, `रोल ${s.roll} हटाएँ`)} onClick={() => setGone(s)}><Trash2 size={18} aria-hidden /></button></li>)}</ul></section>}
+          {edit && <button type="button" className="grid size-12 place-items-center rounded-ctl hover:bg-sage" aria-label={t(`Remove roll ${s.roll}`, `रोल ${s.roll} हटाएँ`)} onClick={() => setGone(s)}><Trash2 size={18} aria-hidden /></button>}</li>)}</ul></section>}
       <Dialog open={!!gone} onClose={() => setGone(null)} title={t(`Remove roll ${gone?.roll}?`, `रोल ${gone?.roll} हटाएँ?`)}>
         <p>{t("They leave the class list. Papers already scanned for this roll stay in their exams.", "वे कक्षा सूची से हट जाएँगे। इस रोल की स्कैन हो चुकी कॉपियाँ परीक्षाओं में रहेंगी।")}</p>
         <div className="flex gap-3"><button type="button" className="btn btn-danger" onClick={async () => { try { await api("DELETE", `/api/classes/${classId}/roster`, { student_id: gone!.id }); router.refresh(); } catch (x) { setErr(explain(x, t)); } setGone(null); }}>{t("Remove", "हटाएँ")}</button><button type="button" className="btn btn-quiet" onClick={() => setGone(null)}>{t("Keep", "रहने दें")}</button></div>

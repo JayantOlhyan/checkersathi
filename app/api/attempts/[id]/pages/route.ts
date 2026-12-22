@@ -1,3 +1,3 @@
-import { readJson, route } from "@/lib/http";
+import { readJson, spaceRoute } from "@/lib/http";
 import { commitPages, manifestInput } from "@/lib/service";
-export const PATCH = route<{ id: string }>(async ({ req, user, params }) => commitPages(user.id, params.id, await readJson(req, manifestInput)));
+export const PATCH = spaceRoute<{ id: string }>(async ({ req, p, params }) => commitPages(p, params.id, await readJson(req, manifestInput)));
