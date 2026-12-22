@@ -1,14 +1,14 @@
 import { PrintButton, RegisterSummary } from "@/components/app/register";
 import { PageHead } from "@/components/ui";
 import { fmt } from "@/lib/scheme";
-import { getT, or404, requireUser } from "@/lib/server";
+import { getT, or404, requireSpace } from "@/lib/server";
 import { getRegister } from "@/lib/service";
 /** The browser makes the PDF, so Hindi conjuncts are shaped correctly. */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const t = await getT();
-  const u = await requireUser();
+  const u = await requireSpace();
   const { id } = await params;
-  const data = await or404(getRegister(u.id, id));
+  const data = await or404(getRegister(u.p, id));
   const s = data.scheme;
   const rows = data.rows.filter((r) => r.status === "approved");
   const names = rows.some((r) => r.name);

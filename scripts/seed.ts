@@ -9,9 +9,11 @@ import * as S from "../lib/service";
 async function main() {
   if (process.env.DATABASE_URL && !process.argv.includes("--remote")) throw new Error("DATABASE_URL is set. Add --remote if you really want demo data there.");
   const email = process.argv.slice(2).find((a) => a.includes("@"))?.toLowerCase() ?? "demo@checkersathi.test";
-  const u = (await userFor(await openSession(email, "seed", true)))!.id;
+  const user = (await userFor(await openSession(email, "seed", true)))!;
+  if (!user.space) throw new Error("This account has no private workspace.");
+  const u = { id: user.id, ws: user.space.id };
   if ((await S.listClasses(u)).length) { console.log(`${email} already has data. Nothing changed.`); return; }
-  await asSystem((q) => q(`update checker.users set name = 'Meera', onboarded_at = now(), onboarding = '{"step":3,"increment":1}' where id = $1`, [u]));
+  await asSystem((q) => q(`update checker.users set name = 'Meera', onboarded_at = now(), onboarding = '{"step":3,"increment":1}' where id = $1`, [u.id]));
   const cls = await S.createClass(u, { name: "Class 8", section: "A", subject: "Mathematics" });
   await S.importRoster(u, cls.id, { students: Array.from({ length: 30 }, (_, i) => ({ roll: String(i + 1), name: "" })) });
   const exam = await S.createExam(u, { class_id: cls.id, title: "Algebra", subject: "Mathematics", set_label: "A", medium: "en", exam_date: "2026-12-18", scheme: SAMPLE_SCHEME });

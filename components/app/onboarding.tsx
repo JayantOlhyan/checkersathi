@@ -2,7 +2,8 @@
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { pendingInvite } from "@/components/app/space";
 import { Field, Logo, Notice, Spinner } from "@/components/ui";
 import { api, explain } from "@/lib/client";
 import { useLocale, useT } from "@/lib/i18n";
@@ -21,6 +22,7 @@ export function Onboarding({ user, classes }: { user: U; classes: ClassRow[] }) 
   const [inc, setInc] = useState(user.increment);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const invited = useSyncExternalStore(() => () => {}, pendingInvite, () => null);
   const h = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
   useEffect(() => { if (first.current) first.current = false; else h.current?.focus(); }, [step]);
@@ -53,7 +55,7 @@ export function Onboarding({ user, classes }: { user: U; classes: ClassRow[] }) 
       {step === 1 && <div className="grid gap-6">
         <h1 ref={h} tabIndex={-1} className="text-3xl outline-none">{t("Your workspace", "आपका कार्यक्षेत्र")}</h1>
         <p className="flex items-start gap-3 rounded-ctl bg-sage p-4"><Check aria-hidden className="mt-1 shrink-0" size={20} /><span><strong>{t("Teaching independently.", "स्वतंत्र रूप से।")}</strong> {t("Your classes and papers are private to this account.", "आपकी कक्षाएँ और कॉपियाँ केवल इसी खाते में दिखती हैं।")}</span></p>
-        <p className="text-soft">{t("School workspaces, where colleagues share classes, are not available yet.", "स्कूल का साझा कार्यक्षेत्र अभी उपलब्ध नहीं है।")}</p>
+        <p className="text-soft">{t("If your school uses CheckerSathi, it sends you an invitation link. School classes stay separate from these.", "आपका स्कूल CheckerSathi इस्तेमाल करता है तो वह आपको आमंत्रण लिंक भेजेगा। स्कूल की कक्षाएँ इनसे अलग रहती हैं।")}</p>
         <Nav back={() => go(0)} next={() => go(2)} busy={busy} />
       </div>}
 
@@ -74,7 +76,8 @@ export function Onboarding({ user, classes }: { user: U; classes: ClassRow[] }) 
       {step === 3 && <div className="grid gap-6">
         <h1 ref={h} tabIndex={-1} className="text-3xl outline-none">{t("Ready to start", "शुरू करने के लिए तैयार")}</h1>
         <p className="text-soft">{t("Page photos go from this phone to the CheckerSathi server and nowhere else. The camera is asked for only when you scan.", "पन्नों की फ़ोटो इस फ़ोन से केवल CheckerSathi सर्वर पर जाती हैं। कैमरे की अनुमति केवल स्कैन करते समय माँगी जाएगी।")}</p>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => finish(classes.length ? "/app/exams/new" : "/app/classes")}>{busy && <Spinner />}{classes.length ? t("Set up my first exam", "पहली परीक्षा तैयार करें") : t("Add a class first", "पहले कक्षा जोड़ें")}<ArrowRight size={18} aria-hidden /></button>
+        {invited && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => finish("/join")}>{t("Continue to your school’s invitation", "स्कूल के आमंत्रण पर जाएँ")}<ArrowRight size={18} aria-hidden /></button>}
+        <button type="button" className={`btn ${invited ? "btn-line" : "btn-primary"}`} disabled={busy} onClick={() => finish(classes.length ? "/app/exams/new" : "/app/classes")}>{busy && <Spinner />}{classes.length ? t("Set up my first exam", "पहली परीक्षा तैयार करें") : t("Add a class first", "पहले कक्षा जोड़ें")}<ArrowRight size={18} aria-hidden /></button>
         <button type="button" className="btn btn-line" disabled={busy} onClick={() => finish("/demo")}>{t("Try the sample paper first", "पहले नमूना कॉपी देखें")}</button>
         <button type="button" className="btn btn-quiet justify-self-start" onClick={() => go(2)}>{t("Back", "वापस")}</button>
       </div>}

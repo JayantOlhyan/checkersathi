@@ -84,11 +84,13 @@ export async function openSession(email: string, device: string, terms: boolean,
       const [w] = await q<{ id: string }>("insert into checker.workspaces (name) values ('My classes') returning id");
       await q("insert into checker.memberships (workspace_id, user_id, role) values ($1,$2,'lead')", [w.id, id]);
     }
+    // Open their own workspace when there is exactly one. Otherwise they choose.
+    const [own] = await q<{ id: string }>("select (array_agg(s.id))[1] as id from checker.spaces_of($1) s where s.kind = 'private' having count(*) = 1", [id]);
     if (terms) await q("update checker.users set terms_version=$2, terms_at=now() where id=$1 and terms_version is distinct from $2", [id, TERMS_VERSION]);
     if (googleSub) await q("update checker.users set google_sub=$2 where id=$1 and google_sub is null", [id, googleSub]);
     await q("delete from checker.sessions where expires_at < now()");
-    await q("insert into checker.sessions (token_hash, user_id, device, expires_at, via) values ($1,$2,$3, now() + make_interval(days => $4), $5)",
-      [mac(token), id, device.slice(0, 200), SESSION_DAYS, googleSub ? "google" : "code"]);
+    await q("insert into checker.sessions (token_hash, user_id, device, expires_at, via, workspace_id) values ($1,$2,$3, now() + make_interval(days => $4), $5, $6)",
+      [mac(token), id, device.slice(0, 200), SESSION_DAYS, googleSub ? "google" : "code", own?.id ?? null]);
   });
   return token;
 }
@@ -96,13 +98,29 @@ export async function openSession(email: string, device: string, terms: boolean,
 export type User = {
   id: string; email: string; name: string; ui_locale: "en" | "hi"; feedback_locale: "en" | "hi";
   onboarding: { step: number; subjects?: string; increment?: 1 | 2 | 4 }; onboarded_at: Date | null; terms_version: string | null;
+  /** The workspace this session has open. Null when none is chosen, or when access to it ended. */
+  space: Space | null; spaces: Space[];
 };
+export type Space = { id: string; name: string; kind: "private" | "school" };
+/** Off by default. Turning it off closes every school at once and leaves private workspaces untouched. */
+export const schoolsOn = () => process.env.SCHOOLS === "1";
+export const spacesOf = (user: string) => asSystem((q) => q<Space>("select id, name, kind from checker.spaces_of($1) where kind = 'private' or $2 order by kind, name, id", [user, schoolsOn()]));
+/** Changes the workspace of this one session. Other devices keep theirs. */
+export const openSpace = (token: string, user: string, space: string) => asSystem(async (q) => {
+  const [s] = await q<{ id: string }>("select id from checker.spaces_of($1) where id = $2 and (kind = 'private' or $3)", [user, space, schoolsOn()]);
+  if (!s) throw new AppError(404, "not_found");
+  await q("update checker.sessions set workspace_id = $3 where token_hash = $1 and user_id = $2", [mac(token), user, s.id]);
+  return s;
+});
 export async function userFor(token: string | undefined): Promise<User | null> {
   if (!token) return null;
-  const [u] = await asSystem((q) => q<User>(
-    `select u.id, u.email, u.name, u.ui_locale, u.feedback_locale, u.onboarding, u.onboarded_at, u.terms_version
+  const [u] = await asSystem((q) => q<User & { workspace_id: string | null }>(
+    `select s.workspace_id, u.id, u.email, u.name, u.ui_locale, u.feedback_locale, u.onboarding, u.onboarded_at, u.terms_version
        from checker.sessions s join checker.users u on u.id = s.user_id where s.token_hash=$1 and s.expires_at > now()`, [mac(token)]));
-  return u ?? null;
+  if (!u) return null;
+  const { workspace_id, ...user } = u;
+  const spaces = await spacesOf(u.id);
+  return { ...user, spaces, space: spaces.find((w) => w.id === workspace_id) ?? null };
 }
 /** True just after signing in with Google: proof enough to delete the account without an emailed code. */
 export const freshGoogle = async (token: string | undefined, minutes: number) => !!token && (await asSystem((q) => q(

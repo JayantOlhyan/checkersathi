@@ -7,7 +7,7 @@ import { fmtDay } from "@/lib/util";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const [t, l, u] = [await getT(), await getLocale(), await requireAdmin()];
   const { client: c, subs, plans, billing } = await or404(adminClient(u, (await params).id));
-  const facts = [[t("Joined", "जुड़े"), fmtDay(c.created_at, l)], [t("Last sign-in", "पिछला साइन इन"), c.last_sign_in ? fmtDay(c.last_sign_in, l, true) : t("Not signed in now", "अभी साइन इन नहीं")], [t("Exams", "परीक्षाएँ"), c.exams], [t("Papers scanned", "स्कैन कॉपियाँ"), c.papers]];
+  const facts = [[t("Joined", "जुड़े"), fmtDay(c.created_at, l)], [t("Last sign-in", "पिछला साइन इन"), c.last_sign_in ? fmtDay(c.last_sign_in, l, true) : t("Not signed in now", "अभी साइन इन नहीं")], [t("Exams", "परीक्षाएँ"), c.exams], [t("Papers scanned", "स्कैन कॉपियाँ"), c.papers], ...(c.schools ? [[t("Schools", "स्कूल"), c.schools]] : [])];
   return <div className="max-w-3xl">
     <PageHead title={c.name || c.email} sub={c.name && c.email} back={{ href: "/admin", label: t("Clients", "ग्राहक") }}><AccessChip until={c.until} paid={c.paid_until} /></PageHead>
     <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5 sm:grid-cols-4">{facts.map(([k, v]) => <div key={k}><dt className="text-soft">{k}</dt><dd className="font-semibold">{v}</dd></div>)}</dl>

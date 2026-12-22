@@ -5,6 +5,7 @@ import { asSystem, asUser } from "@/lib/db";
 import { checkCode, requestCode, safePath } from "@/lib/auth-core";
 import { fileName, table, toCsv, toXlsx } from "@/lib/export";
 import { SAMPLE_SCHEME, sampleDecisions } from "@/lib/sample";
+import type { Principal } from "@/lib/access";
 import * as S from "@/lib/service";
 import { fakeJpeg, teacher } from "./helpers";
 
@@ -13,20 +14,20 @@ process.env.CHECKER_DB = "memory";
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? "";
 const bad = (code: string) => expect.objectContaining({ code });
 
-let me: string, other: string, classId: string, examId: string;
-const mkExam = async (u: string, c: string, title = "Algebra") => {
+let me: Principal, other: Principal, classId: string, examId: string;
+const mkExam = async (u: Principal, c: string, title = "Algebra") => {
   const e = await S.createExam(u, { class_id: c, title, subject: "Mathematics", set_label: "A", medium: "en", exam_date: "2026-12-20", scheme: SAMPLE_SCHEME });
   await S.publishExam(u, e.id, { revision: 1, confirm: false });
   return e.id;
 };
-const scan = async (u: string, exam: string, roll: string, n = 1) => {
+const scan = async (u: Principal, exam: string, roll: string, n = 1) => {
   const a = await S.openAttempt(u, { exam_id: exam, roll, as: "scan", replace_absent: false });
   const pages = Array.from({ length: n }, () => fakeJpeg());
   for (const p of pages) await S.putPage(u, a.id, p.id, p.bytes, p.sha);
   const r = await S.commitPages(u, a.id, { revision: a.revision, pages: pages.map((p) => ({ id: p.id, rotation: 0 as const, crop: null, warnings: [] })) });
   return { id: a.id, revision: r.revision, pages };
 };
-const markAll = async (u: string, a: { id: string; revision: number }, fixed = false) => {
+const markAll = async (u: Principal, a: { id: string; revision: number }, fixed = false) => {
   let rev = a.revision;
   for (const [k, decision] of Object.entries(sampleDecisions(fixed)))
     rev = (await S.saveDecision(u, a.id, k, { revision: rev, decision, note: "", evidence: [] })).revision;
@@ -164,7 +165,7 @@ describe("another teacher", () => {
     const [w] = await asUser(me, (q) => q<{ id: string }>("select id from checker.workspaces"));
     await expect(asUser(other, (q) => q("insert into checker.classes (workspace_id, name) values ($1,'x')", [w.id]))).rejects.toThrow(/row-level security/);
     await expect(asUser(other, (q) => q("select email from checker.users"))).rejects.toThrow(/permission denied/);
-    await expect(asUser(other, (q) => q("insert into checker.memberships (workspace_id, user_id) values ($1,$2)", [w.id, other]))).rejects.toThrow(/permission denied/);
+    await expect(asUser(other, (q) => q("insert into checker.memberships (workspace_id, user_id) values ($1,$2)", [w.id, other.id]))).rejects.toThrow(/permission denied/);
   });
   it("deleting an account removes its data and nobody else's", async () => {
     const t = await teacher();
@@ -172,7 +173,7 @@ describe("another teacher", () => {
     await scan(t, await mkExam(t, c.id), "1");
     const count = async () => (await asSystem((q) => q<{ n: number }>("select count(*)::int as n from checker.page_blobs")))[0].n;
     const before = await count();
-    await S.deleteAccount(t);
+    await S.deleteAccount(t.id);
     expect(await count()).toBe(before - 1);
     expect((await S.listClasses(me)).length).toBe(1);
   });

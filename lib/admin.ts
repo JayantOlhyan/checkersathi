@@ -30,7 +30,7 @@ const BILLING = "select charging_since, trial_days, how_to_pay from checker.bill
 /* ---------- what a teacher sees ---------- */
 export type Sub = { id: string; plan_id: string | null; days: number; paid_paise: number; starts_at: Date; ends_at: Date; created_at: Date; cancelled_at: Date | null };
 export async function myPlan(user: string) {
-  const subs = await asUser(user, (q) => q<Sub>("select id, plan_id, days, paid_paise, starts_at, ends_at, created_at, cancelled_at from checker.subscriptions order by created_at desc"));
+  const subs = await asUser({ id: user, ws: null }, (q) => q<Sub>("select id, plan_id, days, paid_paise, starts_at, ends_at, created_at, cancelled_at from checker.subscriptions order by created_at desc"));
   return asSystem(async (q) => {
     const [b] = await q<Billing>(BILLING);
     const [u] = await q<{ until: Date | null; trial: Date | null }>("select checker.access_until($1) as until, checker.trial_until($1) as trial", [user]);
@@ -44,12 +44,13 @@ export type MyPlan = Awaited<ReturnType<typeof myPlan>>;
 /* ---------- admin ---------- */
 export type Client = {
   id: string; email: string; name: string; created_at: Date; last_sign_in: Date | null;
-  exams: number; papers: number; until: Date | null; paid_until: Date | null;
+  exams: number; papers: number; /** Schools they belong to. Papers there are shared, so they are not counted for any one member. */ schools: number; until: Date | null; paid_until: Date | null;
 };
 const CLIENT = `select u.id, u.email, u.name, u.created_at,
     (select max(s.created_at) from checker.sessions s where s.user_id = u.id) as last_sign_in,
-    (select count(*)::int from checker.exams e join checker.memberships m on m.workspace_id = e.workspace_id where m.user_id = u.id) as exams,
-    (select count(*)::int from checker.attempts a join checker.memberships m on m.workspace_id = a.workspace_id where m.user_id = u.id and a.status not in ('absent','exempt')) as papers,
+    (select count(*)::int from checker.exams e join checker.memberships m on m.workspace_id = e.workspace_id join checker.workspaces w on w.id = m.workspace_id and w.kind = 'private' where m.user_id = u.id) as exams,
+    (select count(*)::int from checker.attempts a join checker.memberships m on m.workspace_id = a.workspace_id join checker.workspaces w on w.id = m.workspace_id and w.kind = 'private' where m.user_id = u.id and a.status not in ('absent','exempt')) as papers,
+    (select count(*)::int from checker.memberships m join checker.workspaces w on w.id = m.workspace_id where m.user_id = u.id and w.kind = 'school' and m.status = 'active') as schools,
     checker.access_until(u.id) as until,
     (select max(s.ends_at) from checker.subscriptions s where s.user_id = u.id and s.cancelled_at is null) as paid_until
   from checker.users u`;

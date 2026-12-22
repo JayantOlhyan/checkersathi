@@ -1,6 +1,6 @@
 # CheckerSathi
 
-A mobile-first exam-checking app for Indian teachers, in English and Hindi. This version covers the whole **manual** loop: class, marking scheme, scan, mark, approve, register, export. It makes no AI calls.
+A mobile-first exam-checking app for Indian teachers, in English and Hindi. This version covers the whole **manual** loop: class, marking scheme, scan, mark, approve, register, export. A public page, `/check`, is a trial of AI suggestions. Schools with roles are built and off by default.
 
 ## Run it
 
@@ -28,9 +28,10 @@ Stop the server before running `npm run seed`: the embedded database allows one 
 | `SMTP_URL`, `MAIL_FROM` | one of these two | Emailed codes, the fallback |
 | `DATABASE_CA` | for Supabase | The database host's own certificate, as text |
 | `ADMIN_EMAILS` | for an admin | Admin logins, separated by commas |
+| `SCHOOLS` | for schools | `1` opens school workspaces. Unset closes every school at once |
 | `LOCAL_SIGNIN` | never in public | Prints codes in the terminal |
 
-`npm run db:migrate`, `npm run build`, `npm start`. A real database is never migrated automatically. `npm run db:rollback -- --yes` undoes the latest migration and **deletes the data in its tables**: first plans and payment records, then, if run again, everything else.
+`npm run db:migrate`, `npm run build`, `npm start`. A real database is never migrated automatically. `npm run db:rollback -- --yes` undoes the latest migration and **deletes the data in its tables**: first schools, then plans and payment records, then everything else. It refuses to undo schools while any school exists: unset `SCHOOLS` instead.
 
 The login role does not need to be a superuser. It needs `createrole` and must own the database, or be allowed to create a schema in it.
 
@@ -61,13 +62,41 @@ Put admin emails in `ADMIN_EMAILS` (locally, in `.env.local`), sign in with that
 - **Payments happen outside the app.** An admin records the amount and reference, and the time is added after whatever the client already has. There is no payment gateway, invoice, tax or refund handling.
 - Every admin change is kept in the log. Code: `lib/admin.ts`, `db/migrations/002_billing.sql`.
 
+## Schools
+
+Set `SCHOOLS=1`, then on the server:
+
+```bash
+npm run school -- create "Rosewood School" principal@example.com 50   # 50 places
+npm run school -- list                                                # also: suspend ID, resume ID, places ID 80
+```
+
+The principal must have signed in once before, which proves the address is theirs. Nobody can create a school from a browser. Every command is written to the admin log.
+
+| | Sees class lists | Reads papers | Scans and marks | Approves | People, departments, classes |
+|---|---|---|---|---|---|
+| Teacher of the class | yes | yes | yes | if the school's rule is "class teacher" | no |
+| Head of department, for its classes | yes | yes | no | if the rule is "head of department", never a paper they marked | no |
+| School admin | yes | no | no | no | yes, but gives only the teacher role |
+| Principal | yes | counts only; an average from 5 approved papers | no | no | yes, all roles, and the approval rule |
+| CheckerSathi admin (`ADMIN_EMAILS`) | no | no | no | no | no |
+
+One person can hold several of these. Nobody can give a role or a class to themselves.
+
+- **Two locks.** `lib/access.ts` decides in the app, and row-level security in `db/migrations/004_schools.sql` decides again in the database. A test compares the two for every role. Change both together.
+- **Roles are read on every request**, so removing one works on the next tap.
+- **Workspaces never mix.** The session holds one open workspace. Every write names the workspace its page was opened in and is refused if that is no longer the open one. Another tab shows a warning.
+- **Invitations** are links the school sends itself; the app does not email them. The secret sits after the `#`, is shown once and stored only as a hash. A link works once, for one address, for 7 days, and only while the person who made it may still give that role.
+- **School papers are records.** Teachers can undo an empty scan or an absence, not delete marked papers. A principal can erase an exam 30 days after it is archived, with its name and a reason.
+- Deleting an account keeps the school's papers and notes the person's email against their marking. A school always keeps at least one principal.
+
 ## How data moves
 
 ```
 phone camera / photo / PDF
    | re-encoded on the device to JPEG, longest side 2400 px, SHA-256
    v
-PUT page  ->  server checks owner, type, size, hash  ->  checker.page_blobs (never updated)
+PUT page  ->  server checks access, type, size, hash  ->  checker.page_blobs (never updated)
    | manifest: order and rotation
    v
 teacher marks each step  ->  decisions + audit row  ->  approve (freezes the total)
@@ -77,7 +106,7 @@ register  ->  CSV / XLSX (approved only) / browser print
 
 Nothing leaves the server that runs the app. There is no analytics and no third-party script. Google is contacted only when someone chooses Google sign-in.
 
-- Everything is in one Postgres schema, `checker`. Requests run as the role `checker_app` with row-level security on the signed-in user, on top of owner checks in `lib/service.ts`.
+- Everything is in one Postgres schema, `checker`. Requests run as the role `checker_app` with row-level security on the signed-in user and their open workspace, on top of the checks in `lib/access.ts`.
 - Marks are integers in the exam's smallest unit, so quarter marks never drift. Rules are in `lib/scheme.ts` and `lib/scoring.ts`, which the demo and the server share.
 - A published scheme is frozen. Publishing a change sends only affected questions back to be confirmed.
 - One live approval per paper, enforced by a unique index. Reopening keeps the history.
@@ -103,7 +132,7 @@ Nothing leaves the server that runs the app. There is no analytics and no third-
 
 ```bash
 npm run typecheck && npm run lint && npm test
-npm run build && npm run e2e     # needs Chrome; CHROME=/path/to/chrome if not in /usr/bin
+npm run build && npm run e2e && npm run e2e:school     # needs Chrome; CHROME=/path/to/chrome if not in /usr/bin
 ```
 
 On a Mac: `CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run e2e`
@@ -113,11 +142,12 @@ Results on 22 December 2026, Linux, Node, Chrome:
 | Check | Outcome |
 |---|---|
 | Type check, lint, production build | Clean |
-| Unit and service tests | 75 of 75 on the embedded database. The 56 that existed before the AI trial also passed on Postgres 16 with a login that is not a superuser |
-| Migrate, roll back, migrate again | Works on Postgres 16 |
+| Unit and service tests | 98 of 98 on the embedded database, and the same 98 on Postgres 16 with a login that is not a superuser |
+| Migrate, roll back, migrate again | Works on Postgres 16. The seeded data of the previous version (20 papers, 12 approvals) had the same counts and totals after upgrading and after rolling back |
 | Browser walkthrough | 19 of 19 steps: AI check with a stand-in for Google, Google sign-in and account deletion (against a stand-in, not Google itself), admin login, charging and plans, signup, roster, scheme, camera (a fake video feed), dropped upload, marking, approval, exports, reopen, stale tab, denied camera, second account locked out |
+| Schools in the browser | 11 of 11 steps: command line, departments, invitation through first sign-in, wrong address, reuse, marking, approval by a head, principal kept out of papers, two tabs, pause, last principal, feature switched off |
 | Sideways scrolling | None at 320, 360, 390, 430, 768, 1024, 1366, 1440 and 844x390, both languages |
-| axe, WCAG 2.2 A and AA rules | No violations on the pages scanned at 390 px, in English. Automated rules only; no screen-reader test |
+| axe, WCAG 2.2 A and AA rules | No violations on the pages scanned at 390 px, in English; the school pages in both languages. Automated rules only; no screen-reader test |
 | Lab load on `/`, `/demo`, `/sign-in` (4x CPU slowdown, 1.6 Mbps, local server) | Largest paint under 0.8 s, layout shift 0.001 or less. Not field data. INP not measured |
 
 Tests never use `DATABASE_URL`. To test on Postgres, migrate a throwaway database and set `TEST_DATABASE_URL`.
@@ -133,11 +163,12 @@ Tests never use `DATABASE_URL`. To test on Postgres, migrate a throwaway databas
 
 ## Not built
 
-AI suggestions inside accounts (saved keys, spend limits, prompt templates, jobs); school roles, moderation, invitations; online payment, invoices and tax; MCP; page-edge detection, cropping and straightening; computer-to-phone handoff; encrypted offline drafts (unsent photos are lost if the tab closes, and the app warns first); annotated PDFs and pupil feedback slips; TeacherSathi sync.
+AI suggestions inside accounts (saved keys, spend limits, prompt templates, jobs); second marking and moderation; emailed invitations; moving private classes into a school; online payment, invoices and tax; MCP; page-edge detection, cropping and straightening; computer-to-phone handoff; encrypted offline drafts (unsent photos are lost if the tab closes, and the app warns first); annotated PDFs and pupil feedback slips; TeacherSathi sync.
 
 ## Before real pupils' papers
 
 - Test on real Android and iPhone cameras. Only a fake feed has been used.
 - The blur and darkness warnings use untuned guesses for limits.
 - A lawyer has not read the privacy and terms pages. Pupils are minors, so India's data protection law applies: get the school's written agreement first.
+- A school needs its own written agreement on who may read papers and how long they are kept.
 - Set up backups, a deletion schedule and a support address.

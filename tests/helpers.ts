@@ -6,4 +6,5 @@ export function fakeJpeg(seed = randomUUID()) {
   const bytes = Buffer.concat([Buffer.from(head), Buffer.from(seed.padEnd(120, "."))]);
   return { id: randomUUID() as string, bytes, sha: createHash("sha256").update(bytes).digest("hex") };
 }
-export const teacher = async (email = `${randomUUID()}@example.test`) => (await userFor(await openSession(email, "test", true)))!.id;
+/** Signs up and opens their private workspace. */
+export const teacher = async (email = `${randomUUID()}@example.test`) => { const u = (await userFor(await openSession(email, "test", true)))!; return { id: u.id, ws: u.space!.id, email }; };

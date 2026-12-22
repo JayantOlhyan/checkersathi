@@ -1,3 +1,3 @@
-import { route } from "@/lib/http";
+import { spaceRoute } from "@/lib/http";
 import { duplicateExam } from "@/lib/service";
-export const POST = route<{ id: string }>(async ({ user, params }) => duplicateExam(user.id, params.id));
+export const POST = spaceRoute<{ id: string }>(async ({ p, params }) => duplicateExam(p, params.id));

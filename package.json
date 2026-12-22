@@ -13,9 +13,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "node e2e/run.mjs",
+    "e2e:school": "node e2e/school.mjs",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:rollback": "tsx scripts/migrate.ts down",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "school": "tsx scripts/school.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
