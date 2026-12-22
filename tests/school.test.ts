@@ -163,6 +163,36 @@ describe("approval", () => {
   });
 });
 
+describe("nobody approves their own marking", () => {
+  it("even after a colleague saves every question again", async () => {
+    await C.changePerson(principal, shared.id, { action: "give", role: "hod", department_id: maths });
+    await C.updateSchool(principal, { approval: "hod" });
+    try {
+      const a = await scan(shared, await mkExam(shared, math8, "Resaved"), "1");
+      const rev = await mark(t1, { id: a.id, revision: await mark(shared, a) });
+      expect((await S.getAttempt(shared, a.id)).can.approve).toBe(false);
+      await expect(approve(shared, a.id, rev)).rejects.toEqual(bad("own_marks"));
+      expect(await asUser(shared, async (q) => (await q<{ ok: boolean }>("select checker.approve_ok($1, $2) as ok", [A1, a.id]))[0].ok)).toBe(false);
+      await expect(asUser(shared, (q) => q("delete from checker.markers"))).rejects.toThrow(/permission denied/);
+      expect((await approve(hod, a.id, rev)).total).toBe(9);
+    } finally {
+      await C.updateSchool(principal, { approval: "teacher" });
+      const g = (await C.schoolPeople(principal)).people.find((x) => x.id === shared.id)!.roles.find((r) => r.department === "Maths")!;
+      await C.changePerson(principal, shared.id, { action: "take", grant_id: g.id });
+    }
+  });
+});
+
+describe("scanning is not marking", () => {
+  it("so adding a page to a colleague's marked paper does not count as marking it", async () => {
+    const a = await scan(t1, await mkExam(t1, math8, "Pages"), "1"); const rev = await mark(t1, a);
+    const f = fakeJpeg(); await S.putPage(shared, a.id, f.id, f.bytes, f.sha);
+    await S.commitPages(shared, a.id, { revision: rev, pages: [a.page, f.id].map((id) => ({ id, rotation: 0, crop: null, warnings: [] })) });
+    const marked = (w: Who) => asUser(w, async (q) => (await q<{ m: boolean }>("select checker.has_marked($1) as m", [a.id]))[0].m);
+    expect([await marked(t1), await marked(shared)]).toEqual([true, false]);
+  });
+});
+
 describe("records", () => {
   it("empty drafts and absences can be undone, marked papers cannot be erased by a teacher", async () => {
     const e = await mkExam(t1, math8, "Records");

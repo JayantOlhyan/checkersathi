@@ -256,7 +256,8 @@ const markPaper = async (q: Q, may: Access, id: string) => {
   need(may, "paper.mark", await attemptRow(q, id));
   return attemptRow(q, id, true);
 };
-const markedBy = async (q: Q, p: Principal, id: string) => (await q("select 1 from checker.decisions where attempt_id = $1 and updated_by = $2 limit 1", [id, p.id])).length > 0;
+/** Whether this person ever entered marks on the paper, even if someone has saved over them since. */
+const markedBy = async (q: Q, id: string) => (await q<{ yes: boolean }>("select checker.has_marked($1) as yes", [id]))[0].yes;
 
 export const attemptInput = z.strictObject({
   exam_id: uuid,
@@ -394,7 +395,7 @@ export const getAttempt = (p: Principal, id: string) => inSpace(p, async (q, may
   const queue = await q<{ id: string; roll: string }>("select id, roll from checker.attempts where exam_id=$1 and status='review' order by length(roll), roll", [a.exam_id]);
   return {
     ...a, can: {
-      mark: can(may, "paper.mark", a), approve: can(may, "paper.approve", { class_id: a.class_id, marked: await markedBy(q, p, id) }),
+      mark: can(may, "paper.mark", a), approve: can(may, "paper.approve", { class_id: a.class_id, marked: await markedBy(q, id) }),
       byHod: may.kind === "school" && may.approval === "hod", remove: can(may, "paper.mark", a) && (await q<{ ok: boolean }>("select checker.clear_ok($1, $2) as ok", [p.ws, id]))[0].ok,
     }, exam: { id: e.id, title: e.title, class_name: e.class_name, set_label: e.set_label, published_version: e.published_version },
     scheme: v.scheme, pages, approval: approval ?? null, queue,
@@ -449,7 +450,7 @@ export const patchAttempt = (p: Principal, id: string, v: z.infer<typeof attempt
 });
 
 const approvePaper = async (q: Q, p: Principal, may: Access, id: string) => {
-  need(may, "paper.approve", { class_id: (await attemptRow(q, id)).class_id, marked: await markedBy(q, p, id) });
+  need(may, "paper.approve", { class_id: (await attemptRow(q, id)).class_id, marked: await markedBy(q, id) });
   return attemptRow(q, id, true);
 };
 export const approveInput = z.strictObject({ revision: z.number().int(), identity_confirmed: z.literal(true) });

@@ -142,7 +142,7 @@ Results on 22 December 2026, Linux, Node, Chrome:
 | Check | Outcome |
 |---|---|
 | Type check, lint, production build | Clean |
-| Unit and service tests | 98 of 98 on the embedded database, and the same 98 on Postgres 16 with a login that is not a superuser |
+| Unit and service tests | 100 of 100 on the embedded database, and the same 100 on Postgres 16 with a login that is not a superuser |
 | Migrate, roll back, migrate again | Works on Postgres 16. The seeded data of the previous version (20 papers, 12 approvals) had the same counts and totals after upgrading and after rolling back |
 | Browser walkthrough | 19 of 19 steps: AI check with a stand-in for Google, Google sign-in and account deletion (against a stand-in, not Google itself), admin login, charging and plans, signup, roster, scheme, camera (a fake video feed), dropped upload, marking, approval, exports, reopen, stale tab, denied camera, second account locked out |
 | Schools in the browser | 11 of 11 steps: command line, departments, invitation through first sign-in, wrong address, reuse, marking, approval by a head, principal kept out of papers, two tabs, pause, last principal, feature switched off |

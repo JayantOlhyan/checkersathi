@@ -57,6 +57,29 @@ create table checker.teaching_assignments (
 create unique index on checker.teaching_assignments (user_id, class_id) where ended_at is null;
 create index on checker.teaching_assignments (class_id) where ended_at is null;
 
+-- Everyone who ever entered marks on a paper. decisions.updated_by only knows the last person to save a question,
+-- so it cannot tell whether someone is approving their own marking. A trigger fills this; the app role cannot touch it.
+create table checker.markers (
+  workspace_id uuid not null, attempt_id uuid not null,
+  user_id uuid not null references checker.users on delete cascade,
+  primary key (attempt_id, user_id),
+  foreign key (workspace_id, attempt_id) references checker.attempts (workspace_id, id) on delete cascade
+);
+insert into checker.markers select distinct workspace_id, attempt_id, updated_by from checker.decisions where updated_by is not null;
+create function checker.has_marked(a uuid) returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from checker.markers m where m.attempt_id = a and m.user_id = checker.uid()) $$;
+create function checker.note_marker() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  -- Changing the pages only sets questions back to "confirm again". That is scanning, not marking.
+  if tg_op = 'UPDATE' and (new.updated_by, new.note, new.evidence) is not distinct from (old.updated_by, old.note, old.evidence)
+    and new.decision = jsonb_set(old.decision, '{confirmed}', 'false') then return null; end if;
+  if checker.uid() is not null then
+    insert into checker.markers values (new.workspace_id, new.attempt_id, checker.uid()) on conflict do nothing;
+  end if;
+  return null;
+end $$;
+create trigger note_marker after insert or update of decision, note, evidence, updated_by on checker.decisions for each row execute function checker.note_marker();
+
 -- One use, one email, one role. Only a hash of the link's secret is stored.
 create table checker.invitations (
   id uuid primary key default gen_random_uuid(),
@@ -139,7 +162,7 @@ $$ select coalesce((select checker.exam_ok(w, x.exam_id, act) from checker.attem
 create function checker.approve_ok(w uuid, a uuid) returns boolean language sql stable security definer set search_path = '' as
 $$ select coalesce((select checker.owns(w) or case s.approval
        when 'teacher' then checker.teaches(w, e.class_id)
-       else checker.heads(w, e.class_id) and not exists (select 1 from checker.decisions d where d.attempt_id = a and d.updated_by = checker.uid()) end
+       else checker.heads(w, e.class_id) and not checker.has_marked(a) end
      from checker.attempts x join checker.exams e on e.id = x.exam_id join checker.workspaces s on s.id = x.workspace_id
     where x.id = a and x.workspace_id = w), false) $$;
 -- A school's paper may be removed only while nothing has been marked or approved on it. Owners of private workspaces decide for themselves.
@@ -245,11 +268,11 @@ revoke all on function checker.ws(), checker.spaces_of(uuid), checker.is_member(
   checker.leads(uuid), checker.teaches(uuid, uuid), checker.heads(uuid, uuid), checker.class_ok(uuid, uuid, text), checker.exam_ok(uuid, uuid, text),
   checker.paper_ok(uuid, uuid, text), checker.approve_ok(uuid, uuid), checker.clear_ok(uuid, uuid), checker.drop_ok(uuid, uuid), checker.may_grant_as(uuid, uuid, text),
   checker.may_grant(uuid, text), checker.may_manage(uuid, uuid), checker.heads_department(uuid, uuid), checker.my_access(), checker.school_people(), checker.school_progress(),
-  checker.purge_exam(uuid, text, text), checker.keep_principal(), checker.policy_by_principal(), checker.pupil_in_class() from public;
+  checker.purge_exam(uuid, text, text), checker.keep_principal(), checker.policy_by_principal(), checker.pupil_in_class(), checker.has_marked(uuid), checker.note_marker() from public;
 grant execute on function checker.ws(), checker.is_member(uuid), checker.owns(uuid), checker.holds(uuid, text), checker.leads(uuid), checker.class_ok(uuid, uuid, text),
   checker.exam_ok(uuid, uuid, text), checker.paper_ok(uuid, uuid, text), checker.approve_ok(uuid, uuid), checker.clear_ok(uuid, uuid), checker.drop_ok(uuid, uuid),
   checker.may_grant(uuid, text), checker.may_manage(uuid, uuid), checker.heads_department(uuid, uuid), checker.my_access(), checker.school_people(), checker.school_progress(),
-  checker.purge_exam(uuid, text, text) to checker_app;
+  checker.purge_exam(uuid, text, text), checker.has_marked(uuid) to checker_app;
 
 do $$ declare t text; begin
   foreach t in array array['classes','students','exams','exam_versions','attempts','pages','page_blobs','decisions','approvals','audit_events','workspaces'] loop
@@ -307,6 +330,7 @@ create policy edit on checker.memberships for update to checker_app using (check
 grant update (status, changed_at) on checker.memberships to checker_app;
 
 alter table checker.departments enable row level security;
+alter table checker.markers enable row level security;
 alter table checker.class_departments enable row level security;
 alter table checker.role_grants enable row level security;
 alter table checker.teaching_assignments enable row level security;
