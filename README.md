@@ -24,13 +24,32 @@ Stop the server before running `npm run seed`: the embedded database allows one 
 |---|---|---|
 | `DATABASE_URL` | yes | Postgres 16. The login role must be able to create a schema and a role |
 | `AUTH_SECRET` | yes | Long random string |
-| `SMTP_URL`, `MAIL_FROM` | yes | Sign-in codes. Without them a production server refuses to send codes |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | one of these two | Google sign-in, the main way in |
+| `SMTP_URL`, `MAIL_FROM` | one of these two | Emailed codes, the fallback |
+| `DATABASE_CA` | for Supabase | The database host's own certificate, as text |
 | `ADMIN_EMAILS` | for an admin | Admin logins, separated by commas |
 | `LOCAL_SIGNIN` | never in public | Prints codes in the terminal |
 
 `npm run db:migrate`, `npm run build`, `npm start`. A real database is never migrated automatically. `npm run db:rollback -- --yes` undoes the latest migration and **deletes the data in its tables**: first plans and payment records, then, if run again, everything else.
 
 The login role does not need to be a superuser. It needs `createrole` and must own the database, or be allowed to create a schema in it.
+
+### Google sign-in
+
+In Google Cloud: set up the consent screen (External, app name, support email), then create an OAuth client of type **Web application** with this redirect address, and put its ID and secret in the settings above:
+
+`https://YOUR-SITE/api/auth/google/callback`
+
+The app asks only for `openid email`. It accepts Gmail addresses and Google Workspace addresses. For any other address Google does not run the mailbox, so the teacher uses an emailed code. If both ways in are missing, the sign-in page says so and offers the demo.
+
+### Netlify
+
+`netlify.toml` holds the build. Set the variables in the site's settings, for production only. Things to know:
+
+- A request can carry about 4.5 MB of image. Pages are capped at 4 MB.
+- **On the Free plan all sites in a team share 300 credits a month, and when they run out every site goes offline.** A production deploy costs 15. That is why pushes to GitHub should not deploy by themselves, and why Netlify Database is not used: it costs 10 credits for each hour it is awake.
+- Free-plan functions run in Ohio. Put the database near them (US East), or every tap waits for several trips across the world. Pupils' papers are then stored and processed in the United States: say so in the school's agreement.
+- Previews are switched off, because they would use the live database.
 
 ## Admin and subscriptions
 
@@ -56,7 +75,7 @@ teacher marks each step  ->  decisions + audit row  ->  approve (freezes the tot
 register  ->  CSV / XLSX (approved only) / browser print
 ```
 
-Nothing leaves the server that runs the app. There is no analytics and no third-party script.
+Nothing leaves the server that runs the app. There is no analytics and no third-party script. Google is contacted only when someone chooses Google sign-in.
 
 - Everything is in one Postgres schema, `checker`. Requests run as the role `checker_app` with row-level security on the signed-in user, on top of owner checks in `lib/service.ts`.
 - Marks are integers in the exam's smallest unit, so quarter marks never drift. Rules are in `lib/scheme.ts` and `lib/scoring.ts`, which the demo and the server share.
@@ -85,9 +104,9 @@ Results on 22 December 2026, Linux, Node, Chrome:
 | Check | Outcome |
 |---|---|
 | Type check, lint, production build | Clean |
-| Unit and service tests | 43 of 43, on the embedded database and on Postgres 16 with a login that is not a superuser |
+| Unit and service tests | 56 of 56, on the embedded database and on Postgres 16 with a login that is not a superuser |
 | Migrate, roll back, migrate again | Works on Postgres 16 |
-| Browser walkthrough | 17 of 17 steps: admin login, charging and plans, signup, roster, scheme, camera (a fake video feed), dropped upload, marking, approval, exports, reopen, stale tab, denied camera, second account locked out |
+| Browser walkthrough | 18 of 18 steps: Google sign-in and account deletion (against a stand-in, not Google itself), admin login, charging and plans, signup, roster, scheme, camera (a fake video feed), dropped upload, marking, approval, exports, reopen, stale tab, denied camera, second account locked out |
 | Sideways scrolling | None at 320, 360, 390, 430, 768, 1024, 1366, 1440 and 844x390, both languages |
 | axe, WCAG 2.2 A and AA rules | No violations on the pages scanned at 390 px, in English. Automated rules only; no screen-reader test |
 | Lab load on `/`, `/demo`, `/sign-in` (4x CPU slowdown, 1.6 Mbps, local server) | Largest paint under 0.8 s, layout shift 0.001 or less. Not field data. INP not measured |
@@ -105,7 +124,7 @@ Tests never use `DATABASE_URL`. To test on Postgres, migrate a throwaway databas
 
 ## Not built
 
-AI suggestions, keys and spend limits, prompt templates; school roles, moderation, invitations; online payment, invoices and tax; MCP; Google sign-in; reading a question paper from a photo; page-edge detection, cropping and straightening; computer-to-phone handoff; encrypted offline drafts (unsent photos are lost if the tab closes, and the app warns first); annotated PDFs and pupil feedback slips; TeacherSathi sync.
+AI suggestions, keys and spend limits, prompt templates; school roles, moderation, invitations; online payment, invoices and tax; MCP; reading a question paper from a photo; page-edge detection, cropping and straightening; computer-to-phone handoff; encrypted offline drafts (unsent photos are lost if the tab closes, and the app warns first); annotated PDFs and pupil feedback slips; TeacherSathi sync.
 
 ## Before real pupils' papers
 

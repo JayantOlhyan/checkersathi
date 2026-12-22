@@ -1,6 +1,7 @@
 // Full walk through the built app with an in-memory database: npm run build && npm run e2e
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import axe from "@axe-core/playwright";
@@ -8,8 +9,21 @@ const AxeBuilder = axe.default ?? axe;
 
 const PORT = process.env.PORT ?? "3199", BASE = `http://localhost:${PORT}`, OUT = "e2e/out";
 mkdirSync(OUT, { recursive: true });
+// A stand-in for Google: approves at once as gina@gmail.com, or cancels when told to.
+const G = { cancel: false }, codes = new Map();
+const google = createServer((req, res) => {
+  const u = new URL(req.url, "http://x");
+  if (u.pathname === "/auth") {
+    const p = u.searchParams, back = new URL(p.get("redirect_uri")); back.searchParams.set("state", p.get("state"));
+    if (G.cancel) back.searchParams.set("error", "access_denied"); else { codes.set("c1", p.get("nonce")); back.searchParams.set("code", "c1"); }
+    res.writeHead(302, { Location: back.toString() }).end();
+  } else {
+    const c = { iss: "https://accounts.google.com", aud: "e2e", exp: Date.now() / 1000 + 600, nonce: codes.get("c1"), sub: "42", email: "gina@gmail.com", email_verified: true };
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ id_token: `h.${Buffer.from(JSON.stringify(c)).toString("base64url")}.s` }));
+  }
+}).listen(0);
 let log = "";
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], { env: { ...process.env, CHECKER_DB: "memory", LOCAL_SIGNIN: "1", DATABASE_URL: "", ADMIN_EMAILS: "boss@example.test" } });
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], { env: { ...process.env, CHECKER_DB: "memory", LOCAL_SIGNIN: "1", DATABASE_URL: "", ADMIN_EMAILS: "boss@example.test", GOOGLE_CLIENT_ID: "e2e", GOOGLE_CLIENT_SECRET: "e2e", GOOGLE_STANDIN: `http://localhost:${google.address().port}` } });
 server.stdout.on("data", (d) => (log += d)); server.stderr.on("data", (d) => (log += d));
 const until = async (f, what, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v) return v; if (Date.now() > end) throw new Error(`timeout: ${what}`); await new Promise((r) => setTimeout(r, 60)); } };
 const code = (email) => until(() => [...log.matchAll(new RegExp(`${email}: (\\d{6})`, "g"))].at(-1)?.[1], `code for ${email}`);
@@ -71,6 +85,17 @@ try {
   });
   await step("signed-out deep link goes to sign-in and keeps the path", async () => {
     const d = await ctx.newPage(); await d.goto(`${BASE}/app/exams`); assert.match(d.url(), /sign-in\?next=%2Fapp%2Fexams/); await d.close();
+  });
+  await step("Google: cancel, forged return, sign in, then delete the account", async () => {
+    const c = await browser.newContext(phone), d = watch(await c.newPage());
+    await d.goto(`${BASE}/api/auth/google/callback?code=c1&state=forged`); await d.getByText("Sign-in did not finish").waitFor();
+    G.cancel = true; await d.goto(`${BASE}/sign-in`); await d.screenshot({ path: `${OUT}/sign-in-google.png` });
+    await d.getByRole("link", { name: "Continue with Google" }).click(); await d.getByText("Sign-in did not finish").waitFor();
+    G.cancel = false; await d.goto(`${BASE}/sign-in`); await d.getByRole("link", { name: "Continue with Google" }).click(); await d.waitForURL("**/onboarding");
+    assert.equal((await c.request.patch(`${BASE}/api/me`, { data: { accept_terms: true, finish: true } })).status(), 200);
+    await d.goto(`${BASE}/app/settings?delete=1`); await d.getByText("This deletes the account gina@gmail.com").waitFor();
+    await d.getByRole("button", { name: "Delete for good" }).click(); await d.waitForURL(`${BASE}/`);
+    await d.goto(`${BASE}/app`); assert.match(d.url(), /sign-in/); await c.close();
   });
   await step("sign up, wrong code, resume onboarding after refresh", async () => { p = await signUp(ctx, "meera@example.test"); await onboard(p); });
   await step("roster: rolls 1 to 12, then CSV with a duplicate blocked and Hindi names kept", async () => {
@@ -266,6 +291,6 @@ try {
   });
   await soft("no uncaught page errors", async () => assert.deepEqual([...new Set(errors)], []));
 } catch (e) { if (!failed.length) { failed.push("setup"); console.error(e); } for (const c of browser.contexts()) for (const [i, p] of c.pages().entries()) await p.screenshot({ path: `${OUT}/fail-${i}.png` }).catch(() => {}); console.log(log.split("\n").filter((l) => /fail|rror/.test(l)).slice(-8).join("\n")); if (errors.length) console.log("page errors:", [...new Set(errors)].slice(0, 5)); }
-await browser.close(); server.kill();
+await browser.close(); server.kill(); google.close();
 console.log(`\n${passed.length} passed, ${failed.length} failed`);
 process.exit(failed.length ? 1 : 0);

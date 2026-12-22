@@ -1,8 +1,9 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { checkCode, TERMS_VERSION } from "@/lib/auth-core";
+import { checkCode, freshGoogle, TERMS_VERSION } from "@/lib/auth-core";
 import { asSystem } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { REAUTH_MINUTES } from "@/lib/google";
 import { readJson, route, SESSION } from "@/lib/http";
 import { deleteAccount } from "@/lib/service";
 
@@ -25,11 +26,13 @@ export const PATCH = route(async ({ req, user }) => {
     [user.id, p.name ?? null, p.ui_locale ?? null, p.feedback_locale ?? null, p.onboarding ? JSON.stringify(p.onboarding) : null, !!p.accept_terms, TERMS_VERSION, !!p.finish]));
   if (p.ui_locale) (await cookies()).set("cs_lang", p.ui_locale, { path: "/", maxAge: 31536000, sameSite: "lax" });
 });
-/** Deleting needs a fresh code, not just an open session. */
+/** Deleting needs a fresh code or a fresh Google sign-in, not just an open session. */
 export const DELETE = route(async ({ req, user }) => {
-  const { code } = await readJson(req, z.strictObject({ code: z.string().regex(/^\d{6}$/) }));
-  const r = await checkCode(user.email, code);
-  if (r !== "ok") throw new AppError(422, r);
+  const { code } = await readJson(req, z.strictObject({ code: z.string().regex(/^\d{6}$/).optional() }));
+  if (code) {
+    const r = await checkCode(user.email, code);
+    if (r !== "ok") throw new AppError(422, r);
+  } else if (!(await freshGoogle((await cookies()).get(SESSION)?.value, REAUTH_MINUTES))) throw new AppError(403, "confirm_again");
   await deleteAccount(user.id);
   (await cookies()).delete(SESSION);
 });

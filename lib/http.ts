@@ -15,6 +15,13 @@ export const clientIp = async () => {
   return h.get("x-nf-client-connection-ip") ?? h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
 };
 
+/** The address the browser used, seen through the host's proxy. */
+export const originOf = (req: Request) => {
+  const u = new URL(req.url);
+  const proto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim() ?? u.protocol.slice(0, -1);
+  return `${proto}://${req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? u.host}`;
+};
+
 type Ctx<P> = { req: Request; user: User; params: P };
 type RouteArg<P> = { params: Promise<P> };
 

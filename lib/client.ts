@@ -26,7 +26,8 @@ export function explain(e: unknown, t: T): string {
     case "slow_down": return t(`Too many codes. Try again in ${Math.ceil(Number(d.retry_after) / 60) > 1 ? `${Math.ceil(Number(d.retry_after) / 60)} minutes` : `${d.retry_after} seconds`}.`, `बहुत सारे कोड माँगे गए। ${Math.ceil(Number(d.retry_after) / 60) > 1 ? `${Math.ceil(Number(d.retry_after) / 60)} मिनट` : `${d.retry_after} सेकंड`} बाद कोशिश करें।`);
     case "code_wrong": return t("That code is not right. Check it and try again.", "यह कोड सही नहीं है। जाँचकर फिर डालें।");
     case "code_expired": return t("That code no longer works. Send a new one.", "यह कोड अब काम नहीं करेगा। नया कोड मँगाएँ।");
-    case "email_unavailable": return t("This server can’t send email yet, so sign-in is off. You can still try the sample paper.", "यह सर्वर अभी ईमेल नहीं भेज सकता, इसलिए साइन इन बंद है। आप नमूना कॉपी देख सकते हैं।");
+    case "confirm_again": return t("Please confirm with Google again.", "कृपया Google से फिर पुष्टि करें।");
+    case "email_unavailable": return t("This server can’t send email yet, so codes are off.", "यह सर्वर अभी ईमेल नहीं भेज सकता, इसलिए कोड बंद हैं।");
     case "duplicate_rolls": return t(`These rolls appear twice: ${(d.rolls as string[]).join(", ")}`, `ये रोल नंबर दो बार हैं: ${(d.rolls as string[]).join(", ")}`);
     case "page_too_large": return t("That page is too large. Take the photo again.", "यह पन्ना बहुत बड़ा है। दोबारा फ़ोटो लें।");
     case "not_an_image": case "hash_mismatch": return t("That page did not arrive correctly. Try again.", "यह पन्ना ठीक से नहीं पहुँचा। फिर कोशिश करें।");

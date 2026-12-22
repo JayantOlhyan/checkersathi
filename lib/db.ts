@@ -14,7 +14,12 @@ type Driver = {
 async function pgDriver(url: string): Promise<Driver> {
   const { Pool, types } = await import("pg");
   types.setTypeParser(1082, (v: string) => v); // keep dates as plain YYYY-MM-DD
-  const pool = new Pool({ connectionString: url, max: 5 });
+  // Some hosts, Supabase among them, sign with their own CA. With DATABASE_CA set, the certificate is still checked, against that CA.
+  // sslmode has to leave the URL, because pg lets it override the ssl option.
+  const ca = process.env.DATABASE_CA?.replace(/\\n/g, "\n");
+  const at = new URL(url);
+  if (ca) at.searchParams.delete("sslmode");
+  const pool = new Pool({ connectionString: at.toString(), max: 5, ...(ca ? { ssl: { ca } } : {}) });
   return {
     async tx(fn) {
       const c = await pool.connect();
@@ -81,6 +86,8 @@ export async function connect(): Promise<Driver> {
   const url = process.env.DATABASE_URL;
   if (url) return pgDriver(url);
   if (process.env.CHECKER_DB === "memory") return liteDriver(undefined);
+  // A host's own disk is wiped on every deploy, so falling back to it would lose teachers' work.
+  if (process.env.NODE_ENV === "production" && process.env.LOCAL_SIGNIN !== "1") throw new Error("DATABASE_URL is required in production");
   return liteDriver(path.join(process.cwd(), ".data/pg"));
 }
 

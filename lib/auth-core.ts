@@ -23,6 +23,7 @@ function secret() {
 }
 /** Sign-in codes are printed in the terminal in development, or when LOCAL_SIGNIN=1 is set on purpose. */
 export const localCodes = () => !process.env.SMTP_URL && (process.env.NODE_ENV !== "production" || process.env.LOCAL_SIGNIN === "1");
+export const emailOn = () => !!process.env.SMTP_URL || localCodes();
 const mac = (s: string) => createHmac("sha256", secret()).update(s).digest("hex");
 
 async function send(email: string, code: string) {
@@ -37,7 +38,7 @@ async function send(email: string, code: string) {
 
 /** The reply is the same whether or not an account exists. */
 export async function requestCode(email: string, ip: string) {
-  if (!process.env.SMTP_URL && !localCodes()) throw new AppError(503, "email_unavailable");
+  if (!emailOn()) throw new AppError(503, "email_unavailable");
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const wait = await asSystem(async (q) => {
     await q("select pg_advisory_xact_lock(hashtext($1))", [email]);
@@ -73,7 +74,8 @@ export async function checkCode(email: string, code: string): Promise<"ok" | "co
   });
 }
 
-export async function openSession(email: string, device: string, terms: boolean) {
+/** `googleSub` is set when Google vouched for the email instead of a code. */
+export async function openSession(email: string, device: string, terms: boolean, googleSub?: string) {
   const token = randomBytes(32).toString("base64url");
   await asSystem(async (q) => {
     const [made] = await q<{ id: string }>("insert into checker.users (email) values ($1) on conflict (email) do nothing returning id", [email]);
@@ -83,9 +85,10 @@ export async function openSession(email: string, device: string, terms: boolean)
       await q("insert into checker.memberships (workspace_id, user_id, role) values ($1,$2,'lead')", [w.id, id]);
     }
     if (terms) await q("update checker.users set terms_version=$2, terms_at=now() where id=$1 and terms_version is distinct from $2", [id, TERMS_VERSION]);
+    if (googleSub) await q("update checker.users set google_sub=$2 where id=$1 and google_sub is null", [id, googleSub]);
     await q("delete from checker.sessions where expires_at < now()");
-    await q("insert into checker.sessions (token_hash, user_id, device, expires_at) values ($1,$2,$3, now() + make_interval(days => $4))",
-      [mac(token), id, device.slice(0, 200), SESSION_DAYS]);
+    await q("insert into checker.sessions (token_hash, user_id, device, expires_at, via) values ($1,$2,$3, now() + make_interval(days => $4), $5)",
+      [mac(token), id, device.slice(0, 200), SESSION_DAYS, googleSub ? "google" : "code"]);
   });
   return token;
 }
@@ -101,6 +104,9 @@ export async function userFor(token: string | undefined): Promise<User | null> {
        from checker.sessions s join checker.users u on u.id = s.user_id where s.token_hash=$1 and s.expires_at > now()`, [mac(token)]));
   return u ?? null;
 }
+/** True just after signing in with Google: proof enough to delete the account without an emailed code. */
+export const freshGoogle = async (token: string | undefined, minutes: number) => !!token && (await asSystem((q) => q(
+  "select 1 from checker.sessions where token_hash=$1 and via='google' and created_at > now() - make_interval(mins => $2)", [mac(token), minutes]))).length > 0;
 export const closeSession = (token: string, everywhere: boolean) => asSystem((q) => everywhere
   ? q("delete from checker.sessions where user_id = (select user_id from checker.sessions where token_hash=$1)", [mac(token)])
   : q("delete from checker.sessions where token_hash=$1", [mac(token)]));

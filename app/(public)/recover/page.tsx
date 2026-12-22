@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { SignIn } from "@/components/public/sign-in";
-import { safePath } from "@/lib/auth-core";
+import { emailOn, safePath } from "@/lib/auth-core";
+import { googleOn } from "@/lib/google";
 import { getUser } from "@/lib/server";
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safePath((await searchParams).next);
   const user = await getUser();
   if (user) redirect(user.onboarded_at ? next : "/onboarding");
-  return <div className="wrap max-w-lg py-12 lg:py-20"><SignIn mode="recover" next={next} /></div>;
+  return <div className="wrap max-w-lg py-12 lg:py-20"><SignIn mode="recover" next={next} google={googleOn()} email={emailOn()} /></div>;
 }

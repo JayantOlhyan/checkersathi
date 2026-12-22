@@ -1,0 +1,12 @@
+[build]
+  command = "if [ -n \"$DATABASE_URL\" ]; then npm run db:migrate; fi && npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# A preview would get the live settings, database included. So previews are off.
+[context.deploy-preview]
+  ignore = "exit 0"
+[context.branch-deploy]
+  ignore = "exit 0"
