@@ -71,3 +71,39 @@ export async function fromPdf(f: File, room: number, onPage: (p: Local) => void)
     }
   } finally { await task.destroy().catch(() => {}); worker.destroy(); port.terminate(); }
 }
+
+/** Redraws a page after a change. The old one stays usable until its owner drops it. */
+async function redraw(l: Local, w: number, h: number, paint: (g: CanvasRenderingContext2D, b: ImageBitmap) => void): Promise<Local> {
+  const b = await createImageBitmap(l.blob);
+  try {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    paint(c.getContext("2d")!, b);
+    return await toPage(c, w, h);
+  } finally { b.close(); }
+}
+export const turn = (l: Local) => redraw(l, l.height, l.width, (g, b) => { g.translate(l.height, 0); g.rotate(Math.PI / 2); g.drawImage(b, 0, 0); });
+/** Paints over the chosen places. The covered pixels are gone from the copy, not hidden behind a layer. */
+export const cover = (l: Local, boxes: { x: number; y: number; w: number; h: number }[]) => redraw(l, l.width, l.height, (g, b) => {
+  g.drawImage(b, 0, 0); g.fillStyle = "#222";
+  for (const x of boxes) g.fillRect(Math.floor(x.x * l.width), Math.floor(x.y * l.height), Math.ceil(x.w * l.width), Math.ceil(x.h * l.height));
+});
+
+const base64 = (b: Blob) => new Promise<string>((ok, no) => {
+  const r = new FileReader();
+  r.onload = () => ok((r.result as string).split(",")[1]); r.onerror = () => no(r.error);
+  r.readAsDataURL(b);
+});
+/** Pages as base64, made smaller together when they would not fit in one request of `max` characters. */
+export async function forSending(pages: Local[], max: number): Promise<string[]> {
+  if (pages.reduce((n, p) => n + p.blob.size, 0) * 1.34 < max) return Promise.all(pages.map((p) => base64(p.blob)));
+  return Promise.all(pages.map(async (p) => {
+    const k = Math.min(1, 1800 / Math.max(p.width, p.height)), b = await createImageBitmap(p.blob);
+    try {
+      const c = document.createElement("canvas");
+      c.width = Math.round(p.width * k); c.height = Math.round(p.height * k);
+      c.getContext("2d")!.drawImage(b, 0, 0, c.width, c.height);
+      return await base64(await toBlob(c, 0.8));
+    } finally { b.close(); }
+  }));
+}

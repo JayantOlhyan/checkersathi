@@ -11,7 +11,7 @@ export default async function Landing() {
   const faq = [
     [t("What if the handwriting is poor?", "लिखावट ख़राब हो तो?"), t("You read the photo yourself and can zoom in. If a numeral can’t be read, flag it. The question stays pending and never turns into a zero.", "आप फ़ोटो ख़ुद पढ़ते हैं और ज़ूम कर सकते हैं। कोई अंक पढ़ा न जाए तो उसे चिह्नित करें। प्रश्न लंबित रहता है, अपने आप शून्य नहीं होता।")],
     [t("Does it work in Hindi?", "क्या यह हिन्दी में चलता है?"), t("Yes. The screens are in English and Hindi. Questions, marking schemes and feedback can be in either, or both.", "हाँ। स्क्रीन अंग्रेज़ी और हिन्दी में हैं। प्रश्न, अंक योजना और टिप्पणी दोनों में से किसी भी भाषा में हो सकते हैं।")],
-    [t("Do I need an AI key?", "क्या AI key चाहिए?"), t("No. Everything available today is manual marking and needs no key.", "नहीं। आज उपलब्ध सब कुछ हाथ से जाँचने के लिए है और किसी key की ज़रूरत नहीं।")],
+    [t("Do I need an AI key?", "क्या AI key चाहिए?"), t("Not for marking by hand. For suggested marks you paste your own Google Gemini key, which stays in your browser tab.", "हाथ से जाँचने के लिए नहीं। सुझाए गए अंकों के लिए आप अपनी Google Gemini key डालते हैं, जो आपके ब्राउज़र टैब में ही रहती है।")],
     [t("Can I change a mark later?", "क्या बाद में अंक बदल सकते हैं?"), t("Yes. Reopen the paper with a reason. The earlier approval is kept in the record and marked as replaced.", "हाँ। कारण लिखकर कॉपी फिर खोलें। पुरानी स्वीकृति रिकॉर्ड में रहती है और उस पर ‘बदली गई’ लिखा होता है।")],
     [t("How do I delete my data?", "मेरा डेटा कैसे हटेगा?"), t("Delete one paper, one exam or your whole account from inside the app. Deleting removes the page photos too.", "ऐप के अंदर से एक कॉपी, एक परीक्षा या पूरा खाता हटाएँ। पन्नों की फ़ोटो भी हट जाती हैं।")],
     [t("What does it cost?", "इसका ख़र्च कितना है?"), t("The sample needs no account and no payment. The app is free while charging is off. If that changes, your plan page shows the price first, and marking and exporting papers you already scanned stays open.", "नमूने के लिए न खाता चाहिए न भुगतान। शुल्क बंद रहने तक ऐप मुफ़्त है। ऐसा बदले तो दाम पहले आपके प्लान पन्ने पर दिखेगा, और पहले स्कैन की हुई कॉपियाँ जाँचना और निकालना खुला रहेगा।")],
@@ -23,8 +23,9 @@ export default async function Landing() {
           <h1 className="text-[clamp(2.25rem,1.35rem+4.2vw,4.5rem)]">{t("Check papers. Keep the final say.", "कॉपियाँ जाँचें। आख़िरी फ़ैसला आपका।")}</h1>
           <p className="mt-4 max-w-[34rem] text-lg text-soft sm:mt-6 sm:text-xl">{t("Photograph an answer sheet, compare each step with your marking scheme and decide what earns a mark.", "उत्तर पुस्तिका की फ़ोटो लें, हर चरण को अपनी अंक योजना से मिलाएँ और तय करें कि अंक किसे मिले।")}</p>
           <div className="mt-6 flex flex-wrap gap-3 sm:mt-8">
-            <Link href="/demo" className="btn btn-primary">{t("Try a sample paper", "नमूना कॉपी जाँचें")}</Link>
-            {user ? <Link href="/app" className="btn btn-line">{t("Open app", "ऐप खोलें")}</Link> : <Link href="/sign-up" className="btn btn-line">{t("Create account", "खाता बनाएँ")}</Link>}
+            <Link href="/check" className="btn btn-primary">{t("Check a paper with AI", "AI से कॉपी जाँचें")}</Link>
+            <Link href="/demo" className="btn btn-line">{t("Try a sample paper", "नमूना कॉपी जाँचें")}</Link>
+            {user && <Link href="/app" className="btn btn-line">{t("Open app", "ऐप खोलें")}</Link>}
           </div>
         </div>
         <HeroPaper />
@@ -33,20 +34,20 @@ export default async function Landing() {
       <TryIt />
 
       <section aria-labelledby="modes" className="wrap py-20 lg:py-28">
-        <h2 id="modes" className={h2}>{t("Works by hand first", "पहले हाथ से जाँच")}</h2>
+        <h2 id="modes" className={h2}>{t("By hand, or with suggestions", "हाथ से, या सुझावों के साथ")}</h2>
         <div className="mt-8 grid gap-x-16 gap-y-10 lg:grid-cols-2">
           <div className="border-t-2 border-ink pt-5">
             <h3 className="text-2xl">{t("Manual marking", "हाथ से जाँच")}</h3>
             <p className="mt-1 font-semibold text-action">{t("Available now", "अभी उपलब्ध")}</p>
             <p className="mt-3 max-w-xl text-soft">{t("Scan pages, mark each row of your scheme, approve the paper and export the register. The app adds up the marks, applies either/or rules and holds back any paper with an open question.", "पन्ने स्कैन करें, योजना की हर पंक्ति पर अंक दें, कॉपी स्वीकृत करें और रजिस्टर निकालें। ऐप जोड़ करता है, ‘अथवा’ के नियम लगाता है और अधूरे प्रश्न वाली कॉपी रोक लेता है।")}</p>
           </div>
-          <div className="border-t-2 border-control pt-5">
+          <div className="border-t-2 border-ink pt-5">
             <h3 className="text-2xl">{t("Suggested marks", "सुझाए गए अंक")}</h3>
-            <p className="mt-1 font-semibold">{t("Planned, not available yet", "योजना में, अभी उपलब्ध नहीं")}</p>
-            <p className="mt-3 max-w-xl text-soft">{t("Later, a school may connect an AI provider to suggest marks. You will see who pays, what is sent and a spending limit before anything is connected. A teacher will still approve every paper.", "आगे चलकर स्कूल अंक सुझाने के लिए AI सेवा जोड़ सकेगा। जोड़ने से पहले आपको दिखेगा कि भुगतान कौन करेगा, क्या भेजा जाएगा और ख़र्च की सीमा क्या है। हर कॉपी शिक्षक ही स्वीकृत करेंगे।")}</p>
+            <p className="mt-1 font-semibold text-action">{t("Open for trial, with test papers only", "आज़माने के लिए खुला, केवल जाँच वाली कॉपियों पर")}</p>
+            <p className="mt-3 max-w-xl text-soft">{t("Photograph a paper and its question paper. Google Gemini reads the handwriting and suggests marks step by step, with the line it relied on. You correct and confirm every question. It needs your own Gemini key and no account.", "कॉपी और प्रश्न पत्र की फ़ोटो लें। Google Gemini लिखावट पढ़कर हर चरण के अंक सुझाता है और वह पंक्ति दिखाता है जिस पर सुझाव टिका है। हर प्रश्न आप सुधारकर पक्का करते हैं। इसके लिए आपकी अपनी Gemini key चाहिए, खाता नहीं।")}</p>
           </div>
         </div>
-        <p className="mt-10 max-w-3xl text-lg">{t("Today, page photos go only to the server that runs CheckerSathi. They are not sent to any AI service, and only you can open them.", "आज पन्नों की फ़ोटो केवल CheckerSathi चलाने वाले सर्वर पर जाती हैं। वे किसी AI सेवा को नहीं भेजी जातीं और केवल आप उन्हें खोल सकते हैं।")} <Link href="/privacy" className="link">{t("Read the privacy page", "गोपनीयता पन्ना पढ़ें")}</Link></p>
+        <p className="mt-10 max-w-3xl text-lg">{t("Papers in your account go only to the CheckerSathi server, never to an AI service. In the AI trial, photos go from your browser straight to Google and are not saved here.", "आपके खाते की कॉपियाँ केवल CheckerSathi सर्वर पर जाती हैं, किसी AI सेवा को नहीं। AI वाले ट्रायल में फ़ोटो आपके ब्राउज़र से सीधे Google को जाती हैं और यहाँ सहेजी नहीं जातीं।")} <Link href="/privacy" className="link">{t("Read the privacy page", "गोपनीयता पन्ना पढ़ें")}</Link></p>
       </section>
 
       <section aria-labelledby="register" className="border-y border-line">

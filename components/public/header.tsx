@@ -70,7 +70,7 @@ export function Header({ signedIn }: { signedIn: boolean }) {
           <Link href="/how-it-works" className="btn btn-quiet text-ink">{t("How it works", "कैसे काम करता है")}</Link>
           <LanguageToggle />
           <Link href={enter.href} className="btn btn-line ml-3">{enter.label}</Link>
-          <Link href="/demo" className="btn btn-primary ml-2">{t("Try demo", "डेमो देखें")}</Link>
+          <Link href="/check" className="btn btn-primary ml-2">{t("Check with AI", "AI से जाँचें")}</Link>
         </div>
         <div className="flex items-center gap-2 lg:hidden">
           <span className="hidden min-[420px]:block"><LanguageToggle /></span>
@@ -81,8 +81,9 @@ export function Header({ signedIn }: { signedIn: boolean }) {
       </div>
       <div id="menu" hidden={open !== "menu"} className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line lg:hidden">
         <div className="wrap grid gap-3 py-4">
-          <Link href={enter.href} className="btn btn-primary">{enter.label}</Link>
-          <Link href="/demo" className="btn btn-line">{t("Try demo", "डेमो देखें")}</Link>
+          <Link href="/check" className="btn btn-primary">{t("Check with AI", "AI से जाँचें")}</Link>
+          <Link href={enter.href} className="btn btn-line">{enter.label}</Link>
+          <Link href="/demo" className="btn btn-quiet justify-start text-ink">{t("Try demo", "डेमो देखें")}</Link>
           <Link href="/how-it-works" className="btn btn-quiet justify-start text-ink">{t("How it works", "कैसे काम करता है")}</Link>
           <details><summary className="flex min-h-12 items-center justify-between px-3 font-semibold">{t("Products", "उत्पाद")}<ChevronDown size={18} aria-hidden /></summary><Products /></details>
           <div className="px-3 min-[420px]:hidden"><LanguageToggle /></div>

@@ -3,7 +3,7 @@ import { useT } from "@/lib/i18n";
 
 type Tone = "ok" | "ask" | null;
 export type SampleQ = "Q1" | "Q2" | "Q3" | "Q4A" | "Q4B";
-const LINES: Record<SampleQ, { head: string; rows: string[] }> = {
+export const LINES: Record<SampleQ, { head: string; rows: string[] }> = {
   Q1: { head: "Q1.  3x + 2x", rows: ["=  5x"] },
   Q2: { head: "Q2.  x − 4 = 9", rows: ["x = 9 + 4", "x = 13"] },
   Q3: { head: "Q3.  2x + 3 = 11", rows: ["2x = 11 − 3", "2x = 8", "x = 5"] },

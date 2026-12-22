@@ -83,6 +83,77 @@ try {
     await d.getByText("Q3 still needs you").waitFor();
     await d.close();
   });
+  await step("AI check: photograph a question paper, correct the scheme, use and change suggestions, next paper", async () => {
+    const c = await browser.newContext({ ...phone, acceptDownloads: true }), d = watch(await c.newPage());
+    const calls = [], own = [];
+    d.on("request", (r) => { if (r.url().startsWith(BASE) && r.method() !== "GET") own.push(r.url()); });
+    const frag = (id, questionId, text) => ({ id, pageId: "p1", questionId, kind: "math", text, cancelled: false, continuesFrom: null, issues: [] });
+    // Stands in for Google in this test only. The live page talks to the real service.
+    await c.route("https://generativelanguage.googleapis.com/**", async (route) => {
+      const r = route.request(), body = r.postDataJSON(), task = body.contents[0].parts[0].text;
+      calls.push({ key: r.headers()["x-goog-api-key"], images: body.contents[0].parts.filter((p) => p.inlineData).length, task: task.slice(0, 20) });
+      const out = task.includes("draft the marking scheme") ? { total_marks: 5, issues: [], questions: [
+        { label: "Q1", text: "Solve 2x + 3 = 11", max_marks: 3, choice_group: null, choose: null, answer: "x = 4", answer_origin: "proposed", mcq_key: null, criteria: ["2x = 11 - 3", "2x = 8", "x = 4"].map((description) => ({ description, marks: 1, origin: "proposed" })) },
+        { label: "Q2", text: "Define photosynthesis", max_marks: null, choice_group: null, choose: null, answer: null, answer_origin: null, mcq_key: null, criteria: [] }] }
+        : task.includes("transcribe and map") ? { fragments: [frag("f1", "q1", "2x = 11 - 3"), frag("f2", "q1", "2x = 8"), frag("f3", "q1", "x = 5")], pageNotes: [] }
+        : { questions: [{ questionId: "q1", option: null, issues: [], nextStep: "Divide 8 by 2.", criteria: [["q1c1", 1, "f1"], ["q1c2", 1, "f2"], ["q1c3", 0, "f3"]].map(([id, units, x]) => ({ id, units, fragments: [x], reason: "8 divided by 2 is 4." })) },
+          { questionId: "q2", option: null, issues: ["blank"], nextStep: null, criteria: [{ id: "q2c1", units: null, fragments: [], reason: "Nothing written." }] }] };
+      if (calls.length === 1) return route.fulfill({ status: 400, json: { error: { details: [{ reason: "API_KEY_INVALID" }] } } });
+      await route.fulfill({ json: { candidates: [{ content: { parts: [{ text: JSON.stringify(out) }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 100 } } });
+    });
+    const photo = "fixtures/pages/1.jpg";
+    await d.goto(`${BASE}/check`);
+    await d.getByTestId("sheet-photos").setInputFiles(photo);
+    await d.getByRole("button", { name: "Rotate page 1" }).click();
+    await d.getByRole("button", { name: "Cover a name on page 1" }).click();
+    await d.getByRole("button", { name: "Draw a cover" }).click();
+    const b = await d.getByRole("img", { name: "Page 1 of the paper" }).boundingBox();
+    await d.mouse.move(b.x + 20, b.y + 20); await d.mouse.down(); await d.mouse.move(b.x + 160, b.y + 60, { steps: 4 }); await d.mouse.up();
+    await d.getByRole("button", { name: "Cover it" }).click();
+    // The covered pixels themselves must be dark in the page that will be sent.
+    await until(() => d.getByRole("img", { name: "Answer sheet, page 1" }).evaluate(async (i) => { await i.decode(); const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return c.width > c.height && g.getImageData(c.width * 0.25, c.height * 0.15, 1, 1).data[0] < 60; }), "cover burned in");
+    await d.getByTestId("paper-photos").setInputFiles(photo);
+    const read = d.getByRole("button", { name: "Read the question paper" });
+    assert.ok(await read.isDisabled());
+    await d.getByLabel("API key", { exact: true }).fill("test-key-not-real");
+    assert.ok(await read.isDisabled(), "needs the no-real-pupils tick");
+    await d.getByRole("checkbox").check();
+    await read.click();
+    await d.getByText("Google did not accept this key").waitFor();
+    await read.click();
+    await d.getByRole("heading", { name: "Is this your marking scheme?" }).waitFor();
+    await d.getByText("Gemini worked out this answer").waitFor();
+    const start = d.getByRole("button", { name: "The scheme is right. Check the paper" });
+    assert.ok(await start.isDisabled());
+    await d.getByLabel("Marks for Q2").fill("2");
+    await d.getByRole("button", { name: "The marks are right now" }).click();
+    await d.screenshot({ path: `${OUT}/check-scheme.png`, fullPage: true });
+    await start.click();
+    await d.getByText("Suggested by Gemini").waitFor();
+    await d.screenshot({ path: `${OUT}/check-desk.png`, fullPage: true });
+    assert.ok(await d.getByRole("button", { name: "Confirm question" }).isDisabled(), "nothing is filled in before Use draft");
+    await d.getByRole("button", { name: "Use draft" }).click();
+    await d.getByRole("button", { name: "Confirm question" }).click();
+    await d.getByText("No answer was found").waitFor();
+    await d.getByRole("button", { name: "Not attempted" }).click();
+    await d.getByRole("button", { name: "Confirm question" }).click();
+    await d.getByText("2 / 5").waitFor();
+    await d.getByText("You changed 0").waitFor();
+    const [file] = await Promise.all([d.waitForEvent("download"), d.getByRole("button", { name: "CSV" }).click()]);
+    const csv = readFileSync(await file.path(), "utf8");
+    assert.match(csv, /Q1,2,3,confirmed/); assert.match(csv, /Total,2,5/);
+    await d.getByRole("button", { name: "Check the next paper" }).click();
+    await d.getByText("2 questions, 5 marks").waitFor();
+    assert.equal(await d.getByLabel("API key", { exact: true }).inputValue(), "test-key-not-real");
+    assert.deepEqual(calls.map((x) => x.images), [1, 1, 1, 1]);
+    assert.ok(calls.every((x) => x.key === "test-key-not-real"));
+    assert.deepEqual(own, [], "nothing is sent to our own server");
+    assert.equal(await d.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]).includes("test-key")), false);
+    await d.getByRole("button", { name: "Use a made-up one" }).click();
+    await d.getByText("5 questions, 10 marks").waitFor();
+    await d.screenshot({ path: `${OUT}/check-start.png`, fullPage: true });
+    await c.close();
+  });
   await step("signed-out deep link goes to sign-in and keeps the path", async () => {
     const d = await ctx.newPage(); await d.goto(`${BASE}/app/exams`); assert.match(d.url(), /sign-in\?next=%2Fapp%2Fexams/); await d.close();
   });
@@ -249,7 +320,7 @@ try {
   });
 
   const adminPages = { admin: "/admin", "admin-client": clientUrl, "admin-plans": "/admin/plans", "admin-log": "/admin/log" };
-  const pages = { landing: "/", demo: "/demo", signin: "/sign-in", help: "/help", privacy: "/privacy" };
+  const pages = { check: "/check", landing: "/", demo: "/demo", signin: "/sign-in", help: "/help", privacy: "/privacy" };
   const appPages = { home: "/app", exams: "/app/exams", exam: new URL(examUrl).pathname, papers: new URL(examUrl).pathname + "?tab=papers", setup: new URL(examUrl).pathname + "/setup", newexam: "/app/exams/new", scan: new URL(examUrl).pathname + "/scan", pages: new URL(scriptUrl).pathname + "/pages", paper: new URL(scriptUrl).pathname, register: new URL(examUrl).pathname + "/register", queue: "/app/review", classes: "/app/classes", roster: new URL(classUrl).pathname, more: "/app/more", settings: "/app/settings", connections: "/app/settings/connections", plan: "/app/settings/plan" };
   // Leave one paper open so the review desk itself is measured too.
   await p.goto(`${examUrl}?tab=papers&status=review`); await p.getByRole("link", { name: "08", exact: true }).click(); await p.waitForURL("**/scripts/*");

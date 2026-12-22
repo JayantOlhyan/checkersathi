@@ -88,7 +88,16 @@ Nothing leaves the server that runs the app. There is no analytics and no third-
 | Provider | Status |
 |---|---|
 | Manual | Works |
-| School connection, own API key, MCP | Not built. The settings page says "Not available yet" |
+| Google Gemini, own key, on the public page `/check` | Built as a trial. **No real Gemini call has been made yet**: tests use a stand-in for Google |
+| School connection, saved key, MCP | Not built. The settings page says "Not available yet" |
+
+`/check` needs no account, database or server key. The browser sends the photos, scheme and the teacher's key straight to Google (`connect-src` in `next.config.ts` allows that one host). Nothing reaches this server and nothing is saved.
+
+- `lib/ai/contracts.ts`: prompts, response shapes and checks, no network. A suggestion that cites no line, exceeds its row or rests on unclear writing becomes "you decide", never a zero.
+- `lib/ai/gemini.ts`: the only provider, behind the `Provider` interface. Model ids are pinned there.
+- One paper takes 2 requests, and reading a question paper takes 1. All questions go in one request because free keys allow few requests a day. The phase 06 prompt expects one question per request; change that when there is a worker and a budget.
+- "Use draft" copies suggestions and never confirms them. The teacher confirms each question.
+- With a free key Google may use the content and people may read it, so the page asks for made-up or own test papers only. A teacher's tick is not a technical check.
 
 ## Checks
 
@@ -104,9 +113,9 @@ Results on 22 December 2026, Linux, Node, Chrome:
 | Check | Outcome |
 |---|---|
 | Type check, lint, production build | Clean |
-| Unit and service tests | 56 of 56, on the embedded database and on Postgres 16 with a login that is not a superuser |
+| Unit and service tests | 79 of 79 on the embedded database. The 56 that existed before the AI trial also passed on Postgres 16 with a login that is not a superuser |
 | Migrate, roll back, migrate again | Works on Postgres 16 |
-| Browser walkthrough | 18 of 18 steps: Google sign-in and account deletion (against a stand-in, not Google itself), admin login, charging and plans, signup, roster, scheme, camera (a fake video feed), dropped upload, marking, approval, exports, reopen, stale tab, denied camera, second account locked out |
+| Browser walkthrough | 19 of 19 steps: AI check with a stand-in for Google, Google sign-in and account deletion (against a stand-in, not Google itself), admin login, charging and plans, signup, roster, scheme, camera (a fake video feed), dropped upload, marking, approval, exports, reopen, stale tab, denied camera, second account locked out |
 | Sideways scrolling | None at 320, 360, 390, 430, 768, 1024, 1366, 1440 and 844x390, both languages |
 | axe, WCAG 2.2 A and AA rules | No violations on the pages scanned at 390 px, in English. Automated rules only; no screen-reader test |
 | Lab load on `/`, `/demo`, `/sign-in` (4x CPU slowdown, 1.6 Mbps, local server) | Largest paint under 0.8 s, layout shift 0.001 or less. Not field data. INP not measured |
@@ -124,7 +133,7 @@ Tests never use `DATABASE_URL`. To test on Postgres, migrate a throwaway databas
 
 ## Not built
 
-AI suggestions, keys and spend limits, prompt templates; school roles, moderation, invitations; online payment, invoices and tax; MCP; reading a question paper from a photo; page-edge detection, cropping and straightening; computer-to-phone handoff; encrypted offline drafts (unsent photos are lost if the tab closes, and the app warns first); annotated PDFs and pupil feedback slips; TeacherSathi sync.
+AI suggestions inside accounts (saved keys, spend limits, prompt templates, jobs); school roles, moderation, invitations; online payment, invoices and tax; MCP; page-edge detection, cropping and straightening; computer-to-phone handoff; encrypted offline drafts (unsent photos are lost if the tab closes, and the app warns first); annotated PDFs and pupil feedback slips; TeacherSathi sync.
 
 ## Before real pupils' papers
 
