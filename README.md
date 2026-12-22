@@ -113,7 +113,7 @@ Results on 22 December 2026, Linux, Node, Chrome:
 | Check | Outcome |
 |---|---|
 | Type check, lint, production build | Clean |
-| Unit and service tests | 79 of 79 on the embedded database. The 56 that existed before the AI trial also passed on Postgres 16 with a login that is not a superuser |
+| Unit and service tests | 75 of 75 on the embedded database. The 56 that existed before the AI trial also passed on Postgres 16 with a login that is not a superuser |
 | Migrate, roll back, migrate again | Works on Postgres 16 |
 | Browser walkthrough | 19 of 19 steps: AI check with a stand-in for Google, Google sign-in and account deletion (against a stand-in, not Google itself), admin login, charging and plans, signup, roster, scheme, camera (a fake video feed), dropped upload, marking, approval, exports, reopen, stale tab, denied camera, second account locked out |
 | Sideways scrolling | None at 320, 360, 390, 430, 768, 1024, 1366, 1440 and 844x390, both languages |
