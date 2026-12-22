@@ -42,7 +42,7 @@ export function Marks({ q, scale, group, d = emptyDecision(), onChange, disabled
       <legend className="sr-only">{q.label}</legend>
       {q.key !== null && (
         <div className="mb-3 flex flex-wrap items-end gap-3 rounded-ctl bg-sage p-4">
-          <label className="grid gap-1 font-semibold">{t("Option the pupil chose", "विद्यार्थी ने चुना")}
+          <label className="grid gap-1 font-semibold">{t("Option the student chose", "विद्यार्थी ने चुना")}
             <input className="field w-32" value={d.option ?? ""} maxLength={20} onChange={(e) => edit({ option: e.target.value || null, marks: {}, blank: false })} /></label>
           <button type="button" className="btn btn-lime" disabled={!d.option} onClick={() => edit({ marks: mcqMarks(q, d.option!), blank: false })}>{t("Compare with key", "कुंजी से मिलाएँ")} ({q.key})</button>
         </div>

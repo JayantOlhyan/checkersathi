@@ -49,7 +49,7 @@ export function PaperSummary({ a }: { a: AttemptView }) {
       </div>
       <div className="grid content-start gap-5">
         <div className="flex items-center gap-3"><StatusChip status={a.status} />{a.approval && <span className="text-soft">{new Date(a.approval.approved_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</span>}</div>
-        <Field label={t("Comment for the pupil (optional)", "विद्यार्थी के लिए टिप्पणी (वैकल्पिक)")}>{(p) => <textarea {...p} className="field" rows={3} maxLength={2000} readOnly={a.status !== "review"} value={feedback} onChange={(e) => setFeedback(e.target.value)} />}</Field>
+        <Field label={t("Comment for the student (optional)", "विद्यार्थी के लिए टिप्पणी (वैकल्पिक)")}>{(p) => <textarea {...p} className="field" rows={3} maxLength={2000} readOnly={a.status !== "review"} value={feedback} onChange={(e) => setFeedback(e.target.value)} />}</Field>
         {a.status === "review" && feedback.trim() !== a.feedback && <button type="button" className="btn btn-line" disabled={busy} onClick={() => run(() => saveFeedback(a.revision))}>{t("Save comment", "टिप्पणी सहेजें")}</button>}
         {canApprove && <>
           <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-action" checked={identity} onChange={(e) => setIdentity(e.target.checked)} /><span>{t(`These ${a.pages.length} pages belong to roll ${a.roll}${a.name ? `, ${a.name}` : ""}.`, `ये ${a.pages.length} पन्ने रोल ${a.roll}${a.name ? `, ${a.name}` : ""} के हैं।`)}</span></label>

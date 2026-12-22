@@ -1,6 +1,6 @@
 # CheckerSathi
 
-A mobile-first exam-checking app for Indian teachers, in English and Hindi. This version covers the whole **manual** loop: class, marking scheme, scan, mark, approve, register, export. It makes no AI calls.
+A mobile-first exam-checking app for individuals in India, in English and Hindi: teachers, tutors and anyone else with papers to check. It is not a school management product. This version covers the whole **manual** loop: class, marking scheme, scan, mark, approve, register, export. It makes no AI calls.
 
 ## Run it
 
@@ -89,7 +89,7 @@ Nothing leaves the server that runs the app. There is no analytics and no third-
 |---|---|
 | Manual | Works |
 | Google Gemini, own key, on the public page `/check` | Built as a trial. **No real Gemini call has been made yet**: tests use a stand-in for Google |
-| School connection, saved key, MCP | Not built. The settings page says "Not available yet" |
+| Saved key, MCP | Not built. The settings page says "Not available yet" |
 
 `/check` needs no account, database or server key. The browser sends the photos, scheme and the teacher's key straight to Google (`connect-src` in `next.config.ts` allows that one host). Nothing reaches this server and nothing is saved.
 
@@ -125,7 +125,7 @@ Tests never use `DATABASE_URL`. To test on Postgres, migrate a throwaway databas
 ## Where this departs from the master prompt
 
 - **Schemes are frozen JSON per version**, not separate question and criterion tables. Every paper needs the exact scheme it was marked with.
-- **Page photos are stored in Postgres.** Simple and private for a pilot. Budget roughly 50 MB for 30 papers of 4 pages. Move to object storage before several schools use it.
+- **Page photos are stored in Postgres.** Simple and private for a pilot. Budget roughly 50 MB for 30 papers of 4 pages. Move to object storage before many people use it.
 - **The stored "original" is the re-encoded JPEG**, not the camera file. It strips location data and saves mobile data.
 - **Uploads go page by page**, then one call saves the order. A dropped page is resent alone.
 - **PDF export is the browser's print dialog.**
@@ -135,9 +135,9 @@ Tests never use `DATABASE_URL`. To test on Postgres, migrate a throwaway databas
 
 AI suggestions inside accounts (saved keys, spend limits, prompt templates, jobs); school roles, moderation, invitations; online payment, invoices and tax; MCP; page-edge detection, cropping and straightening; computer-to-phone handoff; encrypted offline drafts (unsent photos are lost if the tab closes, and the app warns first); annotated PDFs and pupil feedback slips; TeacherSathi sync.
 
-## Before real pupils' papers
+## Before other people's papers
 
 - Test on real Android and iPhone cameras. Only a fake feed has been used.
 - The blur and darkness warnings use untuned guesses for limits.
-- A lawyer has not read the privacy and terms pages. Pupils are minors, so India's data protection law applies: get the school's written agreement first.
+- A lawyer has not read the privacy and terms pages. Pupils are minors, so India's data protection law applies: get a parent's or guardian's permission first.
 - Set up backups, a deletion schedule and a support address.

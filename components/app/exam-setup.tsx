@@ -42,7 +42,7 @@ export function NewExam({ classes, preset, increment }: { classes: ClassRow[]; p
   return (
     <form className="grid max-w-2xl gap-5" onSubmit={submit} noValidate>
       {err.form && <Notice tone="error">{err.form}</Notice>}
-      <Field label={t("Class", "कक्षा")}>{(p) => <select {...p} className="field" value={f.class_id} onChange={(e) => set({ class_id: e.target.value, subject: classes.find((c) => c.id === e.target.value)!.subject })}>{classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section} ({t(`${c.students} pupils`, `${c.students} विद्यार्थी`)})</option>)}</select>}</Field>
+      <Field label={t("Class", "कक्षा")}>{(p) => <select {...p} className="field" value={f.class_id} onChange={(e) => set({ class_id: e.target.value, subject: classes.find((c) => c.id === e.target.value)!.subject })}>{classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section} ({t(`${c.students} students`, `${c.students} विद्यार्थी`)})</option>)}</select>}</Field>
       <Field label={t("Exam name", "परीक्षा का नाम")} error={err.title}>{(p) => <input {...p} className="field" maxLength={120} placeholder={t("Unit 3, Algebra", "इकाई 3, बीजगणित")} value={f.title} onChange={(e) => set({ title: e.target.value })} />}</Field>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t("Subject", "विषय")}>{(p) => <input {...p} className="field" maxLength={60} value={f.subject} onChange={(e) => set({ subject: e.target.value })} />}</Field>

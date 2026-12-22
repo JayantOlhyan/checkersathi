@@ -41,13 +41,13 @@ export function RollPicker({ examId, rows, preset }: { examId: string; rows: Reg
   return (
     <div className="grid gap-8 lg:grid-cols-[24rem_1fr] lg:gap-12">
       <form className="panel grid content-start gap-4 p-5 lg:self-start" onSubmit={(e) => { e.preventDefault(); open(); }}>
-        <Field label={t("Roll number", "रोल नंबर")} error={err} hint={pupil?.name || (left.length ? t(`${left.length} left to scan`, `${left.length} स्कैन बाकी`) : t("Every pupil on the list is done. You can still type a roll.", "सूची के सभी विद्यार्थी हो गए। फिर भी रोल लिख सकते हैं।"))}>
+        <Field label={t("Roll number", "रोल नंबर")} error={err} hint={pupil?.name || (left.length ? t(`${left.length} left to scan`, `${left.length} स्कैन बाकी`) : t("Every student on the list is done. You can still type a roll.", "सूची के सभी विद्यार्थी हो गए। फिर भी रोल लिख सकते हैं।"))}>
           {(p) => <input {...p} className="field font-display text-3xl font-semibold tabular-nums" maxLength={30} value={roll} onChange={(e) => { setRoll(e.target.value); setErr(null); }} />}</Field>
         <button className="btn btn-primary" disabled={busy}>{busy ? <Spinner /> : <Camera size={20} aria-hidden />}{t(`Scan roll ${normRoll(roll) || "…"}`, `रोल ${normRoll(roll) || "…"} स्कैन करें`)}</button>
         <div className="flex justify-between"><button type="button" className="btn btn-quiet" disabled={busy || !roll.trim()} onClick={() => mark("absent")}>{t("Mark absent", "अनुपस्थित लगाएँ")}</button><button type="button" className="btn btn-quiet" disabled={busy || !roll.trim()} onClick={() => mark("exempt")}>{t("Mark exempt", "छूट दें")}</button></div>
         {undo && <Notice action={<button type="button" className="btn btn-quiet" onClick={async () => { try { await api("DELETE", `/api/attempts/${undo.id}`); setRoll(undo.roll); setUndo(null); router.refresh(); } catch (e) { setErr(explain(e, t)); } }}>{t("Undo", "वापस लें")}</button>}>{t(`Roll ${undo.roll} saved.`, `रोल ${undo.roll} सहेजा गया।`)}</Notice>}
       </form>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] content-start gap-2" aria-label={t("Pupils", "विद्यार्थी")}>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] content-start gap-2" aria-label={t("Students", "विद्यार्थी")}>
         {rows.map((r) => <li key={r.roll} className="min-w-0 [&_button>span:last-child]:whitespace-normal"><button type="button" aria-pressed={normRoll(roll) === r.roll} onClick={() => { setRoll(r.roll); setErr(null); scrollTo({ top: 0 }); }} className={`grid min-h-20 w-full grid-cols-[minmax(0,1fr)] content-between justify-items-start gap-1 rounded-ctl border p-3 text-left ${normRoll(roll) === r.roll ? "border-forest bg-sage" : "border-line bg-surface hover:bg-sage"}`}>
           <span className="w-full truncate"><strong className="tabular-nums">{r.roll}</strong> {r.name}</span>{r.status === "unscanned" ? <span className="text-[.95rem] text-soft">{t("Not scanned", "स्कैन बाकी")}</span> : <StatusChip status={r.status} />}</button></li>)}
       </ul>

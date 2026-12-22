@@ -57,7 +57,7 @@ const onboard = async (p) => {
   await p.reload();
   await p.getByRole("heading", { name: "Your workspace" }).waitFor();
   await p.getByRole("button", { name: "Continue" }).click();
-  await p.getByLabel("Class", { exact: true }).fill("Class 8"); await p.getByLabel("Section").fill("A"); await p.getByLabel("Subject").fill("Mathematics");
+  await p.getByLabel("Class or batch", { exact: true }).fill("Class 8"); await p.getByLabel("Section").fill("A"); await p.getByLabel("Subject").fill("Mathematics");
   await p.getByRole("button", { name: "Continue" }).click();
   await p.getByRole("button", { name: "Set up my first exam" }).click();
   await p.waitForURL("**/app/exams/new");
@@ -171,14 +171,14 @@ try {
   await step("sign up, wrong code, resume onboarding after refresh", async () => { p = await signUp(ctx, "meera@example.test"); await onboard(p); });
   await step("roster: rolls 1 to 12, then CSV with a duplicate blocked and Hindi names kept", async () => {
     await p.goto(`${BASE}/app/classes`); await p.getByRole("link", { name: /Class 8 A/ }).click(); await p.waitForURL("**/app/classes/*"); classUrl = p.url();
-    await p.getByLabel("Rolls 1 to").fill("12"); await p.getByRole("button", { name: "Add rolls" }).click(); await p.getByText("12 pupils saved").waitFor();
+    await p.getByLabel("Rolls 1 to").fill("12"); await p.getByRole("button", { name: "Add rolls" }).click(); await p.getByText("12 students saved").waitFor();
     const csv = (s) => ({ name: "r.csv", mimeType: "text/csv", buffer: Buffer.from(s) });
     await p.locator("input[type=file]").setInputFiles(csv("Roll No,Name\n7,आरव शर्मा\n07,Someone\n"));
     await p.getByText("appear more than once").waitFor();
     assert.ok(await p.getByRole("button", { name: /^Save/ }).isDisabled());
     await p.getByRole("button", { name: "Cancel" }).click();
     await p.locator("input[type=file]").setInputFiles(csv('\ufeffRoll No,Name\n7,आरव शर्मा\n8,"=HYPERLINK(""x"")"\n'));
-    await p.getByRole("button", { name: "Save 2 pupils" }).click(); await p.getByText("आरव शर्मा").waitFor();
+    await p.getByRole("button", { name: "Save 2 students" }).click(); await p.getByText("आरव शर्मा").waitFor();
   });
   await step("exam: total mismatch blocks publishing, fixing it allows it", async () => {
     await p.goto(`${BASE}/app/exams/new`);
@@ -245,11 +245,11 @@ try {
     await p.getByRole("button", { name: "Full marks" }).click(); await p.getByRole("button", { name: "Confirm question" }).click();
     await p.waitForURL(scriptUrl); await p.getByText("9 / 10").waitFor();
     assert.ok(await p.getByRole("button", { name: "Approve paper" }).isDisabled());
-    await p.getByLabel("Comment for the pupil").fill("Check the last division again.");
+    await p.getByLabel("Comment for the student").fill("Check the last division again.");
     await p.getByRole("checkbox").check(); await p.getByRole("button", { name: "Approve paper" }).click();
     await p.getByRole("button", { name: "Reopen paper" }).waitFor();
     await p.reload(); await p.getByText("9 / 10").waitFor();
-    assert.equal(await p.getByLabel("Comment for the pupil").inputValue(), "Check the last division again.");
+    assert.equal(await p.getByLabel("Comment for the student").inputValue(), "Check the last division again.");
   });
   await step("PDF becomes two pages for roll 08, roll 09 absent, 07 cannot be scanned twice", async () => {
     await p.goto(`${examUrl}/scan`); await p.getByRole("button", { name: "Scan roll 01" }).waitFor();

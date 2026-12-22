@@ -21,6 +21,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <thead><tr><th className={td}>{t("Roll", "रोल")}</th>{names && <th className={td}>{t("Name", "नाम")}</th>}{s.questions.map((q) => <th key={q.id} className={`${td} text-right`}>{q.label} /{fmt(q.max, s.scale)}</th>)}<th className={`${td} text-right`}>{t("Total", "कुल")} /{fmt(s.total, s.scale)}</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={r.roll}><th scope="row" className={td}>{r.roll}</th>{names && <td className={td}>{r.name}</td>}{s.questions.map((q) => { const x = r.questions.find((y) => y.id === q.id)!; return <td key={q.id} className={`${td} text-right`}>{x.state === "excluded" ? `(${fmt(x.units!, s.scale)})` : x.state === "blank" ? "–" : fmt(x.units!, s.scale)}</td>; })}<td className={`${td} text-right font-semibold`}>{fmt(r.total!, s.scale)}</td></tr>)}</tbody></table></div>
     <p className="mt-3 text-[.95rem]">{t("– means not attempted. Marks in brackets were not counted because of a choice rule.", "– का अर्थ है नहीं किया। कोष्ठक वाले अंक विकल्प के नियम के कारण नहीं गिने गए।")}</p>
-    <p className="mt-12 flex justify-between gap-8"><span className="flex-1 border-t border-ink pt-1">{t("Teacher", "शिक्षक")}</span><span className="flex-1 border-t border-ink pt-1">{t("Date", "तारीख़")}</span></p>
+    <p className="mt-12 flex justify-between gap-8"><span className="flex-1 border-t border-ink pt-1">{t("Checked by", "जाँचकर्ता")}</span><span className="flex-1 border-t border-ink pt-1">{t("Date", "तारीख़")}</span></p>
   </>;
 }

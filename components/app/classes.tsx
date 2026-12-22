@@ -51,7 +51,7 @@ export function Roster({ classId, students }: { classId: string; students: Stude
 
   async function commit(rows: { roll: string; name: string }[]) {
     setBusy(true); setErr(null);
-    try { const r = await api<{ count: number }>("POST", `/api/classes/${classId}/roster`, { students: rows }); setDraft(null); setDone(t(`${r.count} pupils saved.`, `${r.count} विद्यार्थी सहेजे गए।`)); router.refresh(); }
+    try { const r = await api<{ count: number }>("POST", `/api/classes/${classId}/roster`, { students: rows }); setDraft(null); setDone(t(`${r.count} students saved.`, `${r.count} विद्यार्थी सहेजे गए।`)); router.refresh(); }
     catch (x) { setErr(explain(x, t)); }
     setBusy(false);
   }
@@ -88,10 +88,10 @@ export function Roster({ classId, students }: { classId: string; students: Stude
         <div className="max-h-72 overflow-auto rounded-ctl border border-line" tabIndex={0} role="region" aria-label={t("Preview", "झलक")}><table className="w-full text-left"><thead className="sticky top-0 bg-sage"><tr><th className="px-4 py-2">{t("Roll", "रोल")}</th><th className="px-4 py-2">{t("Name", "नाम")}</th></tr></thead>
           <tbody>{list.map((r, i) => <tr key={i} className={`border-t border-line ${dups.includes(rolls[i]) ? "bg-amber/50" : ""}`}><td className="px-4 py-2 tabular-nums">{rolls[i]}{dups.includes(rolls[i]) && ` (${t("repeated", "दोहराया")})`}</td><td className="px-4 py-2">{r.name}</td></tr>)}</tbody></table></div>
         {dups.length > 0 && <Notice tone="warn">{t(`Rolls ${dups.join(", ")} appear more than once. Fix the file or pick another column.`, `रोल ${dups.join(", ")} एक से ज़्यादा बार हैं। फ़ाइल ठीक करें या दूसरा कॉलम चुनें।`)}</Notice>}
-        <p className="text-soft">{t(`${list.length - updates} new, ${updates} already in the class. Pupils missing from the file are not removed.`, `${list.length - updates} नए, ${updates} पहले से कक्षा में। जो फ़ाइल में नहीं हैं उन्हें हटाया नहीं जाएगा।`)}</p>
-        <div className="flex flex-wrap gap-3"><button type="button" className="btn btn-primary" disabled={busy || !list.length || dups.length > 0 || list.length > 500} onClick={() => commit(list)}>{busy && <Spinner />}{t(`Save ${list.length} pupils`, `${list.length} विद्यार्थी सहेजें`)}</button><button type="button" className="btn btn-quiet" onClick={() => setDraft(null)}>{t("Cancel", "रद्द करें")}</button></div>
+        <p className="text-soft">{t(`${list.length - updates} new, ${updates} already in the class. Students missing from the file are not removed.`, `${list.length - updates} नए, ${updates} पहले से कक्षा में। जो फ़ाइल में नहीं हैं उन्हें हटाया नहीं जाएगा।`)}</p>
+        <div className="flex flex-wrap gap-3"><button type="button" className="btn btn-primary" disabled={busy || !list.length || dups.length > 0 || list.length > 500} onClick={() => commit(list)}>{busy && <Spinner />}{t(`Save ${list.length} students`, `${list.length} विद्यार्थी सहेजें`)}</button><button type="button" className="btn btn-quiet" onClick={() => setDraft(null)}>{t("Cancel", "रद्द करें")}</button></div>
       </section>}
-      {students.length > 0 && <section aria-labelledby="rl"><h2 id="rl" className="mb-2 text-xl">{t(`${students.length} pupils`, `${students.length} विद्यार्थी`)}</h2>
+      {students.length > 0 && <section aria-labelledby="rl"><h2 id="rl" className="mb-2 text-xl">{t(`${students.length} students`, `${students.length} विद्यार्थी`)}</h2>
         <ul className="divide-y divide-line border-y border-line">{students.map((s) => <li key={s.id} className="flex min-h-12 items-center gap-4"><span className="w-14 font-semibold tabular-nums">{s.roll}</span><span className="min-w-0 flex-1 truncate">{s.name || <span className="text-soft">{t("No name stored", "नाम नहीं रखा")}</span>}</span>
           <button type="button" className="grid size-12 place-items-center rounded-ctl hover:bg-sage" aria-label={t(`Remove roll ${s.roll}`, `रोल ${s.roll} हटाएँ`)} onClick={() => setGone(s)}><Trash2 size={18} aria-hidden /></button></li>)}</ul></section>}
       <Dialog open={!!gone} onClose={() => setGone(null)} title={t(`Remove roll ${gone?.roll}?`, `रोल ${gone?.roll} हटाएँ?`)}>

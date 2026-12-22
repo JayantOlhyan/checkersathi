@@ -68,10 +68,10 @@ export function Story() {
     return () => io.disconnect();
   }, []);
   const steps = [
-    { h: t("The paper comes in", "कॉपी आती है"), p: t("You photograph roll 07’s answer. The original photo is kept as it is. Nothing is redrawn or corrected.", "आप रोल 07 के उत्तर की फ़ोटो लेते हैं। मूल फ़ोटो जैसी है वैसी ही रहती है। कुछ भी बदला या सुधारा नहीं जाता।") },
+    { h: t("The paper comes in", "कॉपी आती है"), p: t("You photograph a handwritten answer. The original photo is kept as it is. Nothing is redrawn or corrected.", "आप हाथ से लिखे उत्तर की फ़ोटो लेते हैं। मूल फ़ोटो जैसी है वैसी ही रहती है। कुछ भी बदला या सुधारा नहीं जाता।") },
     { h: t("The first step earns a mark", "पहले चरण पर अंक मिलता है"), p: t("Your scheme gives 1 mark for isolating 2x. The line is there, so you give it.", "आपकी योजना में 2x को अलग करने का 1 अंक है। पंक्ति मौजूद है, इसलिए आप अंक देते हैं।") },
     { h: t("So does the second", "दूसरे पर भी"), p: t("11 − 3 is 8. A wrong final answer later does not take this mark away.", "11 − 3 = 8 है। बाद में अंतिम उत्तर ग़लत होने से यह अंक नहीं कटता।") },
-    { h: t("The last line needs you", "आख़िरी पंक्ति पर निर्णय आपका"), p: t("The scheme asks for x = 4 and the paper says 5. You decide it is 0 of 1. The register gets 2/3, with the reason attached.", "योजना में x = 4 है और कॉपी में 5। आप 1 में से 0 तय करते हैं। रजिस्टर में कारण के साथ 2/3 जाता है।") },
+    { h: t("The last line needs you", "आख़िरी पंक्ति पर निर्णय आपका"), p: t("The scheme asks for x = 4 and the paper says 5. You decide it is 0 of 1. The result shows 2/3, with the reason attached.", "योजना में x = 4 है और कॉपी में 5। आप 1 में से 0 तय करते हैं। परिणाम में कारण के साथ 2/3 दिखता है।") },
   ];
   const tones = [step >= 1 ? "ok" : null, step >= 2 ? "ok" : null, step >= 3 ? "ask" : null] as const;
   const visual = (n: number) => (
@@ -113,7 +113,7 @@ export function TryIt() {
       <div className="wrap grid items-center gap-10 py-20 lg:grid-cols-2 lg:gap-16">
         <div>
           <h2 id="try" className="text-[clamp(1.8rem,1.3rem+2vw,2.9rem)]">{t("Change one numeral. Watch the mark move.", "एक अंक बदलें। नंबर बदलता देखें।")}</h2>
-          <p className="mt-4 max-w-xl text-lg text-soft">{t("This is a made-up answer, so you can edit it here. On a real paper the pupil’s writing is never changed.", "यह बनाया हुआ उत्तर है, इसलिए आप इसे यहाँ बदल सकते हैं। असली कॉपी में विद्यार्थी की लिखावट कभी नहीं बदलती।")}</p>
+          <p className="mt-4 max-w-xl text-lg text-soft">{t("This is a made-up answer, so you can edit it here. On a real paper the student’s writing is never changed.", "यह बनाया हुआ उत्तर है, इसलिए आप इसे यहाँ बदल सकते हैं। असली कॉपी में विद्यार्थी की लिखावट कभी नहीं बदलती।")}</p>
           <fieldset className="mt-6">
             <legend className="mb-2 font-semibold">{t("Last line reads", "आख़िरी पंक्ति में लिखा है")}</legend>
             <div className="flex gap-3">

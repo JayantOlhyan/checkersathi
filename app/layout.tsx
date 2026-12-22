@@ -8,7 +8,7 @@ import { getLocale } from "@/lib/server";
 
 export const metadata: Metadata = {
   title: { default: "CheckerSathi | Check papers. Keep the final say.", template: "%s | CheckerSathi" },
-  description: "Photograph an answer sheet, compare each step with your marking scheme and decide what earns a mark.",
+  description: "Photograph an answer sheet and its question paper, get suggested marks step by step, then correct and confirm them yourself. No account needed.",
 };
 export const viewport: Viewport = { themeColor: "#fcf9ef", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
