@@ -38,6 +38,9 @@ export function explain(e: unknown, t: T): string {
     case "exam_not_ready": return t("Publish the marking scheme before scanning.", "स्कैन करने से पहले अंक योजना प्रकाशित करें।");
     case "unresolved": return t("Some questions still need a decision.", "कुछ प्रश्नों पर अभी निर्णय बाकी है।");
     case "invalid": case "invalid_marks": return t("Something in this form is not valid. Check it and try again.", "इस फ़ॉर्म में कुछ सही नहीं है। जाँचकर फिर कोशिश करें।");
+    case "plan_needed": return t("Your plan has ended, so new papers can’t be scanned. Open More, then Your plan. Papers already scanned can still be marked and exported.", "आपका प्लान ख़त्म हो गया है, इसलिए नई कॉपी स्कैन नहीं होगी। ‘और’ में ‘आपका प्लान’ खोलें। पहले स्कैन की हुई कॉपियाँ जाँच और निकाल सकते हैं।");
+    case "plan_over": return t("That plan has already ended.", "यह प्लान पहले ही ख़त्म हो चुका है।");
+    case "cannot_charge": return t("Charging needs at least one plan that is on sale with a price, and a line telling teachers how to pay.", "शुल्क चालू रखने के लिए कम से कम एक बिकाऊ प्लान का दाम और भुगतान का तरीका चाहिए।");
     case "title_mismatch": return t("The name does not match.", "नाम मेल नहीं खाता।");
     case "not_found": return t("This no longer exists, or you don’t have access.", "यह अब मौजूद नहीं है या आपको अनुमति नहीं है।");
     default: return t("Something went wrong on our side. Try again.", "हमारी तरफ़ कुछ गड़बड़ हुई। फिर कोशिश करें।");

@@ -5,4 +5,4 @@ export function proxy(req: NextRequest) {
   headers.set("x-path", req.nextUrl.pathname + req.nextUrl.search);
   return NextResponse.next({ request: { headers } });
 }
-export const config = { matcher: "/app/:path*" };
+export const config = { matcher: ["/app/:path*", "/admin/:path*"] };

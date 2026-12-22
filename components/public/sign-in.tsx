@@ -36,7 +36,7 @@ export function SignIn({ mode, next }: { mode: "in" | "up" | "recover"; next: st
     setBusy(true); setErr(null);
     try {
       const r = await api<{ onboarded: boolean }>("POST", "/api/auth/verify", { email, code: c, terms });
-      router.replace(r.onboarded ? next : "/onboarding"); router.refresh();
+      router.replace(r.onboarded || next.startsWith("/admin") ? next : "/onboarding"); router.refresh();
     } catch (e) { setErr(explain(e, t)); setBusy(false); codeBox.current?.select(); }
   }
 

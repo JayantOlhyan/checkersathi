@@ -14,7 +14,7 @@ export default async function Landing() {
     [t("Do I need an AI key?", "क्या AI key चाहिए?"), t("No. Everything available today is manual marking and needs no key.", "नहीं। आज उपलब्ध सब कुछ हाथ से जाँचने के लिए है और किसी key की ज़रूरत नहीं।")],
     [t("Can I change a mark later?", "क्या बाद में अंक बदल सकते हैं?"), t("Yes. Reopen the paper with a reason. The earlier approval is kept in the record and marked as replaced.", "हाँ। कारण लिखकर कॉपी फिर खोलें। पुरानी स्वीकृति रिकॉर्ड में रहती है और उस पर ‘बदली गई’ लिखा होता है।")],
     [t("How do I delete my data?", "मेरा डेटा कैसे हटेगा?"), t("Delete one paper, one exam or your whole account from inside the app. Deleting removes the page photos too.", "ऐप के अंदर से एक कॉपी, एक परीक्षा या पूरा खाता हटाएँ। पन्नों की फ़ोटो भी हट जाती हैं।")],
-    [t("What does it cost?", "इसका ख़र्च कितना है?"), t("The sample needs no account and no payment. No payment is asked for anywhere in the app today.", "नमूने के लिए न खाता चाहिए न भुगतान। आज ऐप में कहीं भी भुगतान नहीं माँगा जाता।")],
+    [t("What does it cost?", "इसका ख़र्च कितना है?"), t("The sample needs no account and no payment. The app is free while charging is off. If that changes, your plan page shows the price first, and marking and exporting papers you already scanned stays open.", "नमूने के लिए न खाता चाहिए न भुगतान। शुल्क बंद रहने तक ऐप मुफ़्त है। ऐसा बदले तो दाम पहले आपके प्लान पन्ने पर दिखेगा, और पहले स्कैन की हुई कॉपियाँ जाँचना और निकालना खुला रहेगा।")],
   ];
   return (
     <>

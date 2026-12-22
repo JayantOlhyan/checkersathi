@@ -1,13 +1,15 @@
 import { Camera, PencilLine } from "lucide-react";
 import Link from "next/link";
 import { Progress } from "@/components/app/progress";
+import { myPlan } from "@/lib/admin";
 import { getT, requireUser } from "@/lib/server";
 import { listExams, reviewQueue } from "@/lib/service";
 
 export default async function Home() {
   const t = await getT();
   const u = await requireUser();
-  const [exams, queue] = await Promise.all([listExams(u.id), reviewQueue(u.id)]);
+  const [exams, queue, plan] = await Promise.all([listExams(u.id), reviewQueue(u.id), myPlan(u.id)]);
+  const left = plan.until ? Math.ceil((+plan.until - +new Date()) / 86400_000) : null;
   const active = exams.find((e) => e.published_version && e.counts.approved + e.counts.absent + e.counts.exempt < e.counts.total) ?? exams.find((e) => e.published_version);
   const drafts = queue.filter((a) => a.status === "draft");
   const hello = u.name ? t(`Hello, ${u.name}.`, `नमस्ते, ${u.name}।`) : t("Hello.", "नमस्ते।");
@@ -23,6 +25,7 @@ export default async function Home() {
   return (
     <div className="grid gap-8">
       <h1 className="text-3xl">{hello}</h1>
+      {left !== null && left <= 3 && <Link href="/app/settings/plan" className="flex min-h-12 items-center justify-between gap-3 rounded-ctl bg-amber/60 px-4 py-3 font-semibold hover:bg-amber"><span>{left <= 0 ? t("Your plan has ended. See how to scan more.", "आपका प्लान ख़त्म हो गया। आगे स्कैन करने का तरीका देखें।") : left === 1 ? t("Less than a day of access left", "एक दिन से कम बचा है") : t(`Access ends in ${left} days`, `${left} दिन में सुविधा ख़त्म होगी`)}</span><span aria-hidden>→</span></Link>}
       {drafts.length > 0 && <Link href={`/app/scripts/${drafts[0].id}/pages`} className="flex min-h-12 items-center justify-between gap-3 rounded-ctl bg-amber/60 px-4 py-3 font-semibold hover:bg-amber"><span>{t(`Finish the pages for roll ${drafts[0].roll}`, `रोल ${drafts[0].roll} के पन्ने पूरे करें`)}{drafts.length > 1 && t(` and ${drafts.length - 1} more`, ` और ${drafts.length - 1} अन्य`)}</span><span aria-hidden>→</span></Link>}
       {active ? (
         <section aria-labelledby="active" className="panel p-5 sm:p-7">

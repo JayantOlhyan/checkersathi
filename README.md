@@ -25,9 +25,22 @@ Stop the server before running `npm run seed`: the embedded database allows one 
 | `DATABASE_URL` | yes | Postgres 16. The login role must be able to create a schema and a role |
 | `AUTH_SECRET` | yes | Long random string |
 | `SMTP_URL`, `MAIL_FROM` | yes | Sign-in codes. Without them a production server refuses to send codes |
+| `ADMIN_EMAILS` | for an admin | Admin logins, separated by commas |
 | `LOCAL_SIGNIN` | never in public | Prints codes in the terminal |
 
-`npm run db:migrate`, `npm run build`, `npm start`. A real database is never migrated automatically. `npm run db:rollback -- --yes` drops the `checker` schema **and all its data**.
+`npm run db:migrate`, `npm run build`, `npm start`. A real database is never migrated automatically. `npm run db:rollback -- --yes` undoes the latest migration and **deletes the data in its tables**: first plans and payment records, then, if run again, everything else.
+
+The login role does not need to be a superuser. It needs `createrole` and must own the database, or be allowed to create a schema in it.
+
+## Admin and subscriptions
+
+Put admin emails in `ADMIN_EMAILS` (locally, in `.env.local`), sign in with that email, then open `/admin`. If it is unset on your own machine, `admin@checkersathi.test` is the admin. Nobody can become an admin from inside the app, and everyone else gets a 404.
+
+- **Clients:** accounts, exam and paper counts, plan status. Admin pages and their queries never read pupils, photos, titles or marks.
+- **Plans:** 1 day, 1 week and 1 month (30 days). They start with no price, and a plan without a price is hidden from teachers.
+- **Charging is off by default**, so everyone uses the app free. Turning it on needs a price and a "How to pay" line. From then on, a teacher whose trial and plan have ended can't scan a **new** paper. Marking, exporting and deleting existing papers always stays open.
+- **Payments happen outside the app.** An admin records the amount and reference, and the time is added after whatever the client already has. There is no payment gateway, invoice, tax or refund handling.
+- Every admin change is kept in the log. Code: `lib/admin.ts`, `db/migrations/002_billing.sql`.
 
 ## How data moves
 
@@ -72,9 +85,9 @@ Results on 22 December 2026, Linux, Node, Chrome:
 | Check | Outcome |
 |---|---|
 | Type check, lint, production build | Clean |
-| Unit and service tests | 33 of 33, on the embedded database and on Postgres 16 |
+| Unit and service tests | 43 of 43, on the embedded database and on Postgres 16 with a login that is not a superuser |
 | Migrate, roll back, migrate again | Works on Postgres 16 |
-| Browser walkthrough | 16 of 16 steps: signup, roster, scheme, camera (a fake video feed), dropped upload, marking, approval, exports, reopen, stale tab, denied camera, second account locked out |
+| Browser walkthrough | 17 of 17 steps: admin login, charging and plans, signup, roster, scheme, camera (a fake video feed), dropped upload, marking, approval, exports, reopen, stale tab, denied camera, second account locked out |
 | Sideways scrolling | None at 320, 360, 390, 430, 768, 1024, 1366, 1440 and 844x390, both languages |
 | axe, WCAG 2.2 A and AA rules | No violations on the pages scanned at 390 px, in English. Automated rules only; no screen-reader test |
 | Lab load on `/`, `/demo`, `/sign-in` (4x CPU slowdown, 1.6 Mbps, local server) | Largest paint under 0.8 s, layout shift 0.001 or less. Not field data. INP not measured |
@@ -92,7 +105,7 @@ Tests never use `DATABASE_URL`. To test on Postgres, migrate a throwaway databas
 
 ## Not built
 
-AI suggestions, keys and spend limits, prompt templates; school roles, moderation, invitations; MCP; Google sign-in; reading a question paper from a photo; page-edge detection, cropping and straightening; computer-to-phone handoff; encrypted offline drafts (unsent photos are lost if the tab closes, and the app warns first); annotated PDFs and pupil feedback slips; TeacherSathi sync.
+AI suggestions, keys and spend limits, prompt templates; school roles, moderation, invitations; online payment, invoices and tax; MCP; Google sign-in; reading a question paper from a photo; page-edge detection, cropping and straightening; computer-to-phone handoff; encrypted offline drafts (unsent photos are lost if the tab closes, and the app warns first); annotated PDFs and pupil feedback slips; TeacherSathi sync.
 
 ## Before real pupils' papers
 

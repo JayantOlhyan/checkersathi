@@ -259,11 +259,14 @@ export const openAttempt = (user: string, input: z.infer<typeof attemptInput>) =
   if (!e.published_version) throw new AppError(409, "exam_not_ready");
   const roll = normRoll(input.roll);
   const status = input.as === "scan" ? "draft" : input.as;
+  // The one thing a plan pays for: starting a new paper. Everything already scanned stays open to mark, export and delete.
+  const paid = async () => { if (input.as === "scan" && !(await q<{ ok: boolean }>("select checker.has_access() as ok"))[0].ok) throw new AppError(402, "plan_needed"); };
   const [made] = await q<{ id: string }>(
     `insert into checker.attempts (workspace_id, exam_id, student_id, roll, version, status)
      values ($1,$2,(select id from checker.students where class_id = $3 and roll = $4 and active),$4,$5,$6)
      on conflict (exam_id, roll) do nothing returning id`, [ws, e.id, e.class_id, roll, e.published_version, status]);
   if (made) {
+    await paid();
     await audit(q, ws, user, `attempt.${input.as}`, "attempt", made.id);
     return { id: made.id, roll, status, revision: 1, existing: false };
   }
@@ -271,6 +274,7 @@ export const openAttempt = (user: string, input: z.infer<typeof attemptInput>) =
   const empty = ["absent", "exempt", "draft"].includes(a.status);
   if (a.status !== status && empty) {
     if (input.as === "scan" && !input.replace_absent) throw new AppError(409, "marked_absent", { status: a.status });
+    await paid();
     if (input.as !== "scan") {
       const [p] = await q("select 1 from checker.pages where attempt_id = $1 and removed_at is null limit 1", [a.id]);
       if (p) throw new AppError(409, "has_pages");
@@ -512,6 +516,7 @@ export const exportAccount = (user: string) => asUser(user, async (q) => {
   const out: Record<string, unknown> = { exported_at: new Date().toISOString(), note: "Page images are listed by hash. Download them from each paper." };
   for (const t of ["classes", "students", "exams", "exam_versions", "attempts", "pages", "decisions", "approvals", "audit_events"])
     out[t] = await q(`select * from checker.${t}`);
+  out.subscriptions = await q("select id, plan_id, days, paid_paise, starts_at, ends_at, created_at, cancelled_at from checker.subscriptions");
   return out;
 });
 /** Removes the account and every workspace where this person is the only member. */

@@ -9,7 +9,7 @@ const AxeBuilder = axe.default ?? axe;
 const PORT = process.env.PORT ?? "3199", BASE = `http://localhost:${PORT}`, OUT = "e2e/out";
 mkdirSync(OUT, { recursive: true });
 let log = "";
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], { env: { ...process.env, CHECKER_DB: "memory", LOCAL_SIGNIN: "1", DATABASE_URL: "" } });
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], { env: { ...process.env, CHECKER_DB: "memory", LOCAL_SIGNIN: "1", DATABASE_URL: "", ADMIN_EMAILS: "boss@example.test" } });
 server.stdout.on("data", (d) => (log += d)); server.stderr.on("data", (d) => (log += d));
 const until = async (f, what, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v) return v; if (Date.now() > end) throw new Error(`timeout: ${what}`); await new Promise((r) => setTimeout(r, 60)); } };
 const code = (email) => until(() => [...log.matchAll(new RegExp(`${email}: (\\d{6})`, "g"))].at(-1)?.[1], `code for ${email}`);
@@ -201,8 +201,31 @@ try {
     await c2.close();
   });
 
+  let adminState, clientUrl;
+  await step("admin: only the listed login gets in; charging, a 1 day plan and the scan block work", async () => {
+    assert.ok((await (await ctx.request.get(`${BASE}/admin`)).text()).includes("NEXT_HTTP_ERROR_FALLBACK;404"));
+    assert.equal((await ctx.request.put(`${BASE}/api/admin/billing`, { data: { charging: false, trial_days: 90, how_to_pay: "" } })).status(), 404);
+    const c2 = await browser.newContext({ viewport: { width: 1366, height: 768 } }); const b = watch(await c2.newPage());
+    await b.goto(`${BASE}/admin`); await b.waitForURL(/sign-in\?next=%2Fadmin/);
+    await b.getByLabel("Email").fill("boss@example.test"); await b.getByRole("button", { name: "Send code" }).click();
+    await b.getByLabel("6-digit code").fill(await code("boss@example.test")); await b.getByRole("heading", { name: "Clients" }).waitFor();
+    await b.getByText("Charging is off").waitFor();
+    await b.getByRole("link", { name: "Plans", exact: true }).click(); await b.getByLabel("Charge for scanning").check(); await b.getByLabel("Free trial").fill("0"); await b.getByLabel("How to pay").fill("UPI to test@upi, then message the office."); await b.getByRole("button", { name: "Save charging" }).click(); await b.getByText("Charging needs at least one plan").waitFor();
+    const day = b.getByRole("form", { name: "1 day" }); await day.getByLabel("Price").fill("49"); await day.getByRole("button", { name: "Save plan" }).click(); await day.getByText("Saved.").waitFor();
+    await b.getByRole("button", { name: "Save charging" }).click(); await b.getByText("Saved.").nth(1).waitFor();
+    await p.goto(`${examUrl}/scan?roll=11`); await p.getByRole("button", { name: "Scan roll 11" }).click(); await p.getByText("Your plan has ended, so new").waitFor();
+    await p.goto(`${BASE}/app/settings/plan`); await p.getByText("₹49").waitFor(); await p.getByText("UPI to test@upi").waitFor(); await p.screenshot({ path: `${OUT}/plan-ended-390.png` });
+    await b.goto(`${BASE}/admin?show=ended`); await b.getByRole("link", { name: /Meera.*meera@example/ }).click(); await b.waitForURL("**/clients/*"); clientUrl = new URL(b.url()).pathname;
+    await b.getByLabel("Payment reference").fill("UPI 123"); await b.getByRole("button", { name: "Add plan" }).dblclick(); await b.getByText("Plan added.").waitFor();
+    await b.reload(); assert.equal(await b.getByRole("button", { name: "Cancel plan" }).count(), 1); await b.getByText("1 day, ₹49").waitFor();
+    assert.ok(!/Algebra|आरव/.test(await b.content()));
+    await p.goto(`${examUrl}/scan?roll=11`); await p.getByRole("button", { name: "Scan roll 11" }).click(); await p.waitForURL("**/pages");
+    adminState = await c2.storageState(); await c2.close();
+  });
+
+  const adminPages = { admin: "/admin", "admin-client": clientUrl, "admin-plans": "/admin/plans", "admin-log": "/admin/log" };
   const pages = { landing: "/", demo: "/demo", signin: "/sign-in", help: "/help", privacy: "/privacy" };
-  const appPages = { home: "/app", exams: "/app/exams", exam: new URL(examUrl).pathname, papers: new URL(examUrl).pathname + "?tab=papers", setup: new URL(examUrl).pathname + "/setup", newexam: "/app/exams/new", scan: new URL(examUrl).pathname + "/scan", pages: new URL(scriptUrl).pathname + "/pages", paper: new URL(scriptUrl).pathname, register: new URL(examUrl).pathname + "/register", queue: "/app/review", classes: "/app/classes", roster: new URL(classUrl).pathname, more: "/app/more", settings: "/app/settings", connections: "/app/settings/connections" };
+  const appPages = { home: "/app", exams: "/app/exams", exam: new URL(examUrl).pathname, papers: new URL(examUrl).pathname + "?tab=papers", setup: new URL(examUrl).pathname + "/setup", newexam: "/app/exams/new", scan: new URL(examUrl).pathname + "/scan", pages: new URL(scriptUrl).pathname + "/pages", paper: new URL(scriptUrl).pathname, register: new URL(examUrl).pathname + "/register", queue: "/app/review", classes: "/app/classes", roster: new URL(classUrl).pathname, more: "/app/more", settings: "/app/settings", connections: "/app/settings/connections", plan: "/app/settings/plan" };
   // Leave one paper open so the review desk itself is measured too.
   await p.goto(`${examUrl}?tab=papers&status=review`); await p.getByRole("link", { name: "08", exact: true }).click(); await p.waitForURL("**/scripts/*");
   appPages.desk = new URL(await p.getByRole("link", { name: /^Q3/ }).evaluate((a) => a.href)).pathname;
@@ -214,8 +237,8 @@ try {
     await Promise.all(["en", "hi"].map(async (l) => {
       const c = await browser.newContext(); await c.addCookies([{ name: "cs_lang", value: l, url: BASE }]);
       const g = watch(await c.newPage());
-      for (const [k, u] of Object.entries({ ...pages, signup: "/sign-up", ...appPages })) {
-        if (k === "home") await c.addCookies(state.cookies.filter((x) => x.name !== "cs_lang"));
+      for (const [k, u] of Object.entries({ ...pages, signup: "/sign-up", ...appPages, ...adminPages })) {
+        if (k === "home" || k === "admin") await c.addCookies((k === "admin" ? adminState : state).cookies.filter((x) => x.name !== "cs_lang"));
         await g.goto(BASE + u, { waitUntil: "load" });
         for (const [width, height] of sizes) {
           await g.setViewportSize({ width, height });
@@ -233,8 +256,8 @@ try {
     const found = [];
     // Signed out for the public pages: a signed-in visitor to /sign-in is sent home and the form would never be checked.
     const c = await browser.newContext(phone); const g = await c.newPage();
-    for (const [k, u] of Object.entries({ ...pages, signup: "/sign-up", recover: "/recover", terms: "/terms", how: "/how-it-works", ...appPages })) {
-      if (k === "home") await c.addCookies(state.cookies);
+    for (const [k, u] of Object.entries({ ...pages, signup: "/sign-up", recover: "/recover", terms: "/terms", how: "/how-it-works", ...appPages, ...adminPages })) {
+      if (k === "home" || k === "admin") await c.addCookies((k === "admin" ? adminState : state).cookies);
       await g.goto(BASE + u, { waitUntil: "load" });
       const r = await new AxeBuilder({ page: g }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       for (const v of r.violations) found.push(`${k}: ${v.id} ${v.nodes[0].html.slice(0, 160)} ${v.nodes[0].any[0]?.message ?? ""}`);
