@@ -124,13 +124,13 @@ export function Check() {
   const keyBox = (
     <section aria-labelledby="k" className="grid gap-4">
       <h2 id="k" className="text-2xl">{t("Your Gemini key", "आपकी Gemini key")}</h2>
-      <p className="text-soft">{t("Open Google AI Studio, sign in with your Google account, press “Create API key” and copy it here. A Gemini app subscription is not a key.", "Google AI Studio खोलें, अपने Google खाते से साइन इन करें, ‘Create API key’ दबाएँ और यहाँ पेस्ट करें। Gemini ऐप की सदस्यता key नहीं होती।")} <a className="link" href={KEY_PAGE} target="_blank" rel="noreferrer">{t("Open Google AI Studio", "Google AI Studio खोलें")}</a></p>
+      <p className="text-soft">{t("Open Google AI Studio, sign in with your Google account, press “Create API key” and copy it here. A Gemini app subscription is not a key. Google requires you to be 18 or older.", "Google AI Studio खोलें, अपने Google खाते से साइन इन करें, ‘Create API key’ दबाएँ और यहाँ पेस्ट करें। Gemini ऐप की सदस्यता key नहीं होती। Google के नियम से आपकी उम्र कम से कम 18 होनी चाहिए।")} <a className="link" href={KEY_PAGE} target="_blank" rel="noreferrer">{t("Open Google AI Studio", "Google AI Studio खोलें")}</a></p>
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <Field label={t("API key", "API key")} hint={t("Used in this tab only. It goes to Google, never to CheckerSathi, and is forgotten when you close or reload the page.", "केवल इसी टैब में काम आती है। यह Google को जाती है, CheckerSathi को कभी नहीं, और पन्ना बंद या रीलोड करते ही मिट जाती है।")}>{(p) => <input {...p} className="field" type="password" autoComplete="off" autoCapitalize="none" spellCheck={false} name="gemini-key" data-1p-ignore data-lpignore="true" value={key} onChange={(e) => setKey(e.target.value)} />}</Field>
         <Field label={t("Model", "मॉडल")}>{(p) => <select {...p} className="field" value={model} onChange={(e) => setModel(e.target.value)}>{GEMINI_MODELS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>}</Field>
       </div>
       <Notice tone="warn">{t("Photos go from this browser straight to Google. With a free key, Google may use them to improve its products and people may read them.", "फ़ोटो इस ब्राउज़र से सीधे Google को जाती हैं। मुफ़्त key पर Google इन्हें अपने उत्पाद सुधारने में लगा सकता है और लोग इन्हें पढ़ सकते हैं।")} <a className="link" href={TERMS} target="_blank" rel="noreferrer">{t("Google’s terms", "Google की शर्तें")}</a></Notice>
-      <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-action" checked={mine} onChange={(e) => setMine(e.target.checked)} /><span>{t("These are made-up papers or my own test papers. No real pupil’s work or name is in them.", "ये बनाई हुई या मेरी अपनी जाँच वाली कॉपियाँ हैं। इनमें किसी असली विद्यार्थी का काम या नाम नहीं है।")}</span></label>
+      <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-action" checked={mine} onChange={(e) => setMine(e.target.checked)} /><span>{t("These are made-up papers or ones I wrote myself. No one else’s work or name is in them.", "ये बनाई हुई या मेरी अपनी लिखी कॉपियाँ हैं। इनमें किसी और का काम या नाम नहीं है।")}</span></label>
       <p className="text-soft">{t("One paper uses 2 requests, and reading a question paper uses 1 more.", "एक कॉपी में 2 अनुरोध लगते हैं, और प्रश्न पत्र पढ़ने में 1 और।")} <a className="link" href={LIMITS} target="_blank" rel="noreferrer">{t("See your key’s limits", "अपनी key की सीमा देखें")}</a>{usage.requests > 0 && <span> {t(`Used so far here: ${usage.requests} requests, ${usage.input + usage.output} tokens.`, `यहाँ अब तक: ${usage.requests} अनुरोध, ${usage.input + usage.output} टोकन।`)}</span>}</p>
     </section>
   );
@@ -240,7 +240,7 @@ function Desk({ scheme, pages, reading, ideas, marks, setMarks, model, top, onBa
     const rows: (string | number)[][] = [["Question", "Marks", "Out of", "Status"], ...qs.map((x) => {
       const y = r.questions.find((z) => z.id === x.id)!;
       return [x.label, y.units! / scheme.scale, x.max / scheme.scale, y.state === "excluded" ? "not counted" : y.state === "blank" ? "not attempted" : "confirmed"];
-    }), ["Total", r.total! / scheme.scale, r.max / scheme.scale, "confirmed by teacher"]];
+    }), ["Total", r.total! / scheme.scale, r.max / scheme.scale, "confirmed"]];
     const a = document.createElement("a"), url = URL.createObjectURL(new Blob([toCsv(rows)], { type: "text/csv" }));
     a.href = url; a.download = "checkersathi-paper.csv"; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);

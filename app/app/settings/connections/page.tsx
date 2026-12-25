@@ -6,7 +6,6 @@ export default async function Page() {
   const off = t("Not available yet", "अभी उपलब्ध नहीं");
   const rows = [
     [t("Manual", "हाथ से"), t("In use", "चालू"), t("You mark every question. No provider, no key, no charge.", "हर प्रश्न आप जाँचते हैं। न कोई सेवा, न key, न शुल्क।")],
-    [t("School connection", "स्कूल कनेक्शन"), off, t("Your school would pay a provider directly and set the limit.", "स्कूल सीधे सेवा को भुगतान करेगा और सीमा तय करेगा।")],
     [t("My API key", "मेरी API key"), off, t("You would pay the provider directly. A ChatGPT, Claude or Gemini subscription is not an API key.", "आप सीधे सेवा को भुगतान करेंगे। ChatGPT, Claude या Gemini की सदस्यता API key नहीं होती।")],
     [t("External assistant (MCP)", "बाहरी सहायक (MCP)"), off, t("Would only be able to suggest draft marks, never approve.", "केवल मसौदा अंक सुझा सकेगा, स्वीकृत कभी नहीं कर सकेगा।")],
   ];

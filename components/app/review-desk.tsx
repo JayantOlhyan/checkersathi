@@ -97,7 +97,7 @@ export function ReviewDesk({ a, start, across }: { a: AttemptView; start: string
           {e.d.flag && <p className="mt-2 text-soft">{t("A flagged question stays pending. Clear the flag to confirm it, or ask for a rescan from the paper summary.", "चिह्नित प्रश्न लंबित रहता है। पक्का करने के लिए निशान हटाएँ, या कॉपी के सारांश से दोबारा स्कैन माँगें।")}</p>}
         </section>
       </div>
-      <div className="flex flex-wrap gap-x-6 gap-y-1"><button type="button" className="link min-h-11" onClick={() => leave(`/app/scripts/${a.id}/review/${at}${across ? "" : "?by=question"}`)}>{across ? t("Mark pupil by pupil", "एक-एक विद्यार्थी जाँचें") : t("Mark this question for all", "यही प्रश्न सबका जाँचें")}</button><Link href={`/app/scripts/${a.id}/pages`} className="link inline-flex min-h-11 items-center">{t("Fix the pages", "पन्ने ठीक करें")}</Link></div>
+      <div className="flex flex-wrap gap-x-6 gap-y-1"><button type="button" className="link min-h-11" onClick={() => leave(`/app/scripts/${a.id}/review/${at}${across ? "" : "?by=question"}`)}>{across ? t("Mark student by student", "एक-एक विद्यार्थी जाँचें") : t("Mark this question for all", "यही प्रश्न सबका जाँचें")}</button><Link href={`/app/scripts/${a.id}/pages`} className="link inline-flex min-h-11 items-center">{t("Fix the pages", "पन्ने ठीक करें")}</Link></div>
     </div>
   );
 }

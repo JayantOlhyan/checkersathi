@@ -33,7 +33,7 @@ export function SignIn({ mode, next, google, email: byEmail }: { mode: "in" | "u
       const r = await api<{ resend_in: number; local: boolean }>("POST", "/api/auth/code", { email });
       setNow(Date.now()); setSent({ local: r.local, until: Date.now() + r.resend_in * 1000 }); setCode("");
     } catch (e) {
-      setErr(e instanceof ApiError && e.code === "invalid" ? t("Enter a full email address, like name@school.in.", "पूरा ईमेल पता लिखें, जैसे name@school.in।") : explain(e, t));
+      setErr(e instanceof ApiError && e.code === "invalid" ? t("Enter a full email address, like name@example.com.", "पूरा ईमेल पता लिखें, जैसे name@example.com।") : explain(e, t));
     }
     setBusy(false);
   }

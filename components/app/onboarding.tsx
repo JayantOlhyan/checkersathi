@@ -43,7 +43,7 @@ export function Onboarding({ user, classes }: { user: U; classes: ClassRow[] }) 
         <Field label={t("Your name (optional)", "आपका नाम (वैकल्पिक)")}>{(p) => <input {...p} className="field" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         <fieldset><legend className="mb-2 font-semibold">{t("Screen language", "स्क्रीन की भाषा")}</legend><div className="flex gap-3">
           {(["en", "hi"] as const).map((l) => <label key={l} className={seg(locale === l)}><input type="radio" name="ui" className="sr-only" checked={locale === l} onChange={() => language(l)} />{l === "en" ? "English" : "हिन्दी"}</label>)}</div></fieldset>
-        <fieldset><legend className="mb-2 font-semibold">{t("Language for comments to pupils", "विद्यार्थियों को टिप्पणी की भाषा")}</legend><div className="flex gap-3">
+        <fieldset><legend className="mb-2 font-semibold">{t("Language for comments to students", "विद्यार्थियों को टिप्पणी की भाषा")}</legend><div className="flex gap-3">
           {(["en", "hi"] as const).map((l) => <label key={l} className={seg(feedback === l)}><input type="radio" name="fb" className="sr-only" checked={feedback === l} onChange={() => setFeedback(l)} />{l === "en" ? "English" : "हिन्दी"}</label>)}</div></fieldset>
         {!user.terms && <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-action" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
           <span>{t("I accept the ", "मुझे ")}<Link className="link" target="_blank" href="/terms">{t("terms", "शर्तें")}</Link>{t(" and the ", " और ")}<Link className="link" target="_blank" href="/privacy">{t("privacy page", "गोपनीयता पन्ना")}</Link>{t(".", " स्वीकार हैं।")}</span></label>}
@@ -52,8 +52,7 @@ export function Onboarding({ user, classes }: { user: U; classes: ClassRow[] }) 
 
       {step === 1 && <div className="grid gap-6">
         <h1 ref={h} tabIndex={-1} className="text-3xl outline-none">{t("Your workspace", "आपका कार्यक्षेत्र")}</h1>
-        <p className="flex items-start gap-3 rounded-ctl bg-sage p-4"><Check aria-hidden className="mt-1 shrink-0" size={20} /><span><strong>{t("Teaching independently.", "स्वतंत्र रूप से।")}</strong> {t("Your classes and papers are private to this account.", "आपकी कक्षाएँ और कॉपियाँ केवल इसी खाते में दिखती हैं।")}</span></p>
-        <p className="text-soft">{t("School workspaces, where colleagues share classes, are not available yet.", "स्कूल का साझा कार्यक्षेत्र अभी उपलब्ध नहीं है।")}</p>
+        <p className="flex items-start gap-3 rounded-ctl bg-sage p-4"><Check aria-hidden className="mt-1 shrink-0" size={20} /><span><strong>{t("Only you can see it.", "यह केवल आपको दिखता है।")}</strong> {t("The papers and marks you add stay in this account.", "आपकी जोड़ी हुई कॉपियाँ और अंक इसी खाते में रहते हैं।")}</span></p>
         <Nav back={() => go(0)} next={() => go(2)} busy={busy} />
       </div>}
 
@@ -61,10 +60,10 @@ export function Onboarding({ user, classes }: { user: U; classes: ClassRow[] }) 
         if (cls.name.trim()) { await api("POST", "/api/classes", cls); setCls({ name: "", section: "", subject: "" }); }
         await api("PATCH", "/api/me", { onboarding: { step: 3, increment: inc } }); setStep(3); router.refresh();
       }); }}>
-        <h1 ref={h} tabIndex={-1} className="text-3xl outline-none">{t("Add a class you teach", "जो कक्षा पढ़ाते हैं उसे जोड़ें")}</h1>
+        <h1 ref={h} tabIndex={-1} className="text-3xl outline-none">{t("Whose papers will you check?", "किनकी कॉपियाँ जाँचेंगे?")}</h1>
         {classes.length > 0 && <p className="rounded-ctl bg-sage p-4">{t("Added:", "जुड़ी हुई:")} {classes.map((c) => `${c.name} ${c.section}`.trim()).join(", ")}</p>}
         <div className="grid grid-cols-[2fr_1fr] gap-3">
-          <Field label={t("Class", "कक्षा")}>{(p) => <input {...p} className="field" placeholder={t("Class 8", "कक्षा 8")} maxLength={40} value={cls.name} onChange={(e) => setCls({ ...cls, name: e.target.value })} />}</Field>
+          <Field label={t("Class or batch", "कक्षा या बैच")}>{(p) => <input {...p} className="field" placeholder={t("Class 8", "कक्षा 8")} maxLength={40} value={cls.name} onChange={(e) => setCls({ ...cls, name: e.target.value })} />}</Field>
           <Field label={t("Section", "अनुभाग")}>{(p) => <input {...p} className="field" placeholder="A" maxLength={20} value={cls.section} onChange={(e) => setCls({ ...cls, section: e.target.value })} />}</Field></div>
         <Field label={t("Subject", "विषय")}>{(p) => <input {...p} className="field" placeholder={t("Mathematics", "गणित")} maxLength={60} value={cls.subject} onChange={(e) => setCls({ ...cls, subject: e.target.value })} />}</Field>
         <Field label={t("Smallest mark you give", "सबसे छोटा अंक जो आप देते हैं")} hint={t("You can change this for each exam.", "हर परीक्षा में इसे बदल सकते हैं।")}>{(p) => <select {...p} className="field" value={inc} onChange={(e) => setInc(Number(e.target.value) as 1 | 2 | 4)}><option value={1}>1</option><option value={2}>½</option><option value={4}>¼</option></select>}</Field>

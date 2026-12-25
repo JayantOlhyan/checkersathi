@@ -28,7 +28,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       {tabs.map(([k, label]) => <Link key={k} href={`/app/exams/${id}?tab=${k}`} scroll={false} aria-current={tab === k ? "page" : undefined} className={`flex min-h-12 shrink-0 items-center border-b-[3px] px-4 font-semibold ${tab === k ? "border-forest" : "border-transparent text-soft hover:text-ink"}`}>{label}</Link>)}
     </nav>
     {tab === "overview" && (e.published_version
-      ? <div className="max-w-2xl"><Progress c={e.counts} examId={id} />{e.counts.total === 0 && <p className="mt-4 text-soft">{t("This class has no pupils yet. Add them, or type a roll number when you scan.", "इस कक्षा में अभी विद्यार्थी नहीं हैं। उन्हें जोड़ें, या स्कैन करते समय रोल नंबर लिखें।")} <Link className="link" href={`/app/classes/${e.class_id}`}>{t("Add pupils", "विद्यार्थी जोड़ें")}</Link></p>}</div>
+      ? <div className="max-w-2xl"><Progress c={e.counts} examId={id} />{e.counts.total === 0 && <p className="mt-4 text-soft">{t("This class has no students yet. Add them, or type a roll number when you scan.", "इस कक्षा में अभी विद्यार्थी नहीं हैं। उन्हें जोड़ें, या स्कैन करते समय रोल नंबर लिखें।")} <Link className="link" href={`/app/classes/${e.class_id}`}>{t("Add students", "विद्यार्थी जोड़ें")}</Link></p>}</div>
       : <p className="max-w-xl text-soft">{t("Publish the marking scheme to start scanning.", "स्कैन शुरू करने के लिए अंक योजना प्रकाशित करें।")}</p>)}
     {tab === "papers" && <RegisterTable data={await getRegister(u.id, id)} filter={filter} compact />}
     {tab === "questions" && <div className="max-w-3xl">

@@ -9,8 +9,8 @@ export function useIssueText(): Record<Issue, string> {
   return {
     unreadable: t("Some of this can’t be read for certain.", "इसका कुछ हिस्सा पक्के तौर पर नहीं पढ़ा जा सका।"), cropped: t("Part of the answer looks cut off.", "उत्तर का कुछ हिस्सा कटा लगता है।"),
     missing_page: t("A page may be missing.", "शायद एक पन्ना नहीं है।"), mapping: t("It is not certain that every line belongs to this question.", "पक्का नहीं कि हर पंक्ति इसी प्रश्न की है।"),
-    multiple_attempts: t("The pupil seems to have answered this more than once.", "लगता है विद्यार्थी ने इसे एक से ज़्यादा बार किया है।"), key_conflict: t("Your key may be wrong here. Check it.", "यहाँ आपकी कुंजी ग़लत हो सकती है। देख लें।"),
-    unsupported_method: t("The pupil used a method your scheme does not cover.", "विद्यार्थी का तरीका आपकी योजना में नहीं है।"), injection: t("The page contains text addressed to the checker. It was ignored.", "पन्ने पर जाँचने वाले के लिए कुछ लिखा है। उसे नज़रअंदाज़ किया गया।"),
+    multiple_attempts: t("The student seems to have answered this more than once.", "लगता है विद्यार्थी ने इसे एक से ज़्यादा बार किया है।"), key_conflict: t("Your key may be wrong here. Check it.", "यहाँ आपकी कुंजी ग़लत हो सकती है। देख लें।"),
+    unsupported_method: t("The student used a method your scheme does not cover.", "विद्यार्थी का तरीका आपकी योजना में नहीं है।"), injection: t("The page contains text addressed to the checker. It was ignored.", "पन्ने पर जाँचने वाले के लिए कुछ लिखा है। उसे नज़रअंदाज़ किया गया।"),
     transcript_conflict: t("The two readings of this answer do not agree.", "इस उत्तर को दो बार पढ़ने पर फ़र्क़ आया।"), blank: t("No answer was found.", "कोई उत्तर नहीं मिला।"), other: t("Something here needs your eye.", "यहाँ आपको ख़ुद देखना होगा।"),
   };
 }
@@ -34,7 +34,7 @@ export function SuggestionPanel({ q, s, scale, reading, used, onUse, onReject }:
       {s.issues.map((i) => <p key={i} className="mt-2 rounded-lg bg-amber/40 px-3 py-1.5">{issue[i]}</p>)}
       {s.status === "rejected" && <p className="mt-2">{t("The answer for this question did not pass the checks, so no mark is suggested. Mark it yourself.", "इस प्रश्न का सुझाव जाँच में पास नहीं हुआ, इसलिए कोई अंक नहीं सुझाया गया। इसे ख़ुद जाँचें।")}</p>}
       {s.status === "blank" && <p className="mt-2">{t("If you agree, tap “Not attempted” below.", "सहमत हों तो नीचे ‘नहीं किया’ दबाएँ।")}</p>}
-      {q.key !== null && s.option && <p className="mt-2">{t("The pupil chose", "विद्यार्थी ने चुना")} <strong>{s.option}</strong>. {t(`Your key says ${q.key}.`, `आपकी कुंजी में ${q.key} है।`)}</p>}
+      {q.key !== null && s.option && <p className="mt-2">{t("The student chose", "विद्यार्थी ने चुना")} <strong>{s.option}</strong>. {t(`Your key says ${q.key}.`, `आपकी कुंजी में ${q.key} है।`)}</p>}
       {q.key === null && s.status !== "blank" && s.status !== "rejected" && <ul className="mt-2 divide-y divide-line">
         {q.criteria.map((c) => { const r = s.rows[c.id]; return (
           <li key={c.id} className="py-2.5">
@@ -44,7 +44,7 @@ export function SuggestionPanel({ q, s, scale, reading, used, onUse, onReject }:
             <p className="mt-1 text-soft [overflow-wrap:anywhere]">{r.dropped ? why[r.dropped] : r.reason}</p>
           </li>); })}
       </ul>}
-      {s.nextStep && <p className="mt-2 border-t border-line pt-2"><strong>{t("Next step for the pupil:", "विद्यार्थी के लिए अगला कदम:")}</strong> {s.nextStep}</p>}
+      {s.nextStep && <p className="mt-2 border-t border-line pt-2"><strong>{t("Next step for the student:", "विद्यार्थी के लिए अगला कदम:")}</strong> {s.nextStep}</p>}
       {own.length > 0 && <details className="mt-1"><summary className="min-h-11 py-2 font-semibold text-action">{t("How the handwriting was read", "लिखावट कैसे पढ़ी गई")}</summary><ul className="grid gap-1">{own.map((f) => <li key={f.id} className={`[overflow-wrap:anywhere] ${f.cancelled ? "line-through" : ""}`}>{f.text}</li>)}</ul></details>}
       {some && !used && <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className="btn btn-lime" onClick={onUse}>{t("Use draft", "सुझाव लें")}</button>
